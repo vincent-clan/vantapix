@@ -1,6 +1,6 @@
-import { clearAuthSession } from '../../utils/auth'
+import { clearAuthSession } from "../../utils/auth";
 
 export default defineEventHandler((event) => {
-  clearAuthSession(event)
-  return { ok: true }
-})
+  clearAuthSession(event);
+  return { ok: true };
+});

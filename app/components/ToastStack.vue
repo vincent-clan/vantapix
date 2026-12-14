@@ -1,16 +1,27 @@
 <script setup lang="ts">
-import type { ToastItem } from '~~/shared/types'
+import type { ToastItem } from "~~/shared/types";
 
-defineProps<{ items: ToastItem[] }>()
-defineEmits<{ dismiss: [id: number] }>()
+defineProps<{ items: ToastItem[] }>();
+defineEmits<{ dismiss: [id: number] }>();
 </script>
 
 <template>
   <div class="c-toast-stack" aria-live="polite" aria-atomic="false">
-    <div v-for="toast in items" :key="toast.id" class="c-toast" :class="{ 'c-toast--error': toast.tone === 'error' }">
+    <div
+      v-for="toast in items"
+      :key="toast.id"
+      class="c-toast"
+      :class="{ 'c-toast--error': toast.tone === 'error' }"
+    >
       <span class="c-toast__dot" aria-hidden="true" />
       <span>{{ toast.text }}</span>
-      <button type="button" aria-label="关闭提示" @click="$emit('dismiss', toast.id)">×</button>
+      <button
+        type="button"
+        aria-label="关闭提示"
+        @click="$emit('dismiss', toast.id)"
+      >
+        ×
+      </button>
     </div>
   </div>
 </template>

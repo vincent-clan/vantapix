@@ -1,5 +1,8 @@
 # Vantapix
 
+> [!WARNING]
+> In development.
+
 A self-hosted image host built on Nuxt 4. The root URL is the login page; every image, album, user, storage strategy and setting lives behind the session.
 
 Developer: [Vincent-the-gamer](https://github.com/Vincent-the-gamer)
@@ -20,16 +23,16 @@ Developer: [Vincent-the-gamer](https://github.com/Vincent-the-gamer)
 
 ## Requirements
 
-- Node 22 or newer
-- A writable data directory (defaults to `.data`)
+- Bun or Node.js 22+.
+- A writable data directory (defaults to `.data`).
 
 ## Run locally
 
 ```bash
 cp .env.example .env
 # change VANTAPIX_ADMIN_PASSWORD and VANTAPIX_SESSION_SECRET first
-npm install
-npm run dev
+bun install
+bun run dev
 ```
 
 Open `http://localhost:3000`. It is the login page. The default account is `admin`; the initial password is `VANTAPIX_ADMIN_PASSWORD` (the example uses `vantapix-demo`). Change it after the first login from the sidebar “账户” page.
@@ -37,8 +40,8 @@ Open `http://localhost:3000`. It is the login page. The default account is `admi
 Build and run:
 
 ```bash
-npm run build
-npm start
+bun run build
+bun start
 ```
 
 Docker:
@@ -62,14 +65,14 @@ The default local strategy is `本地磁盘`, with its root at `.data/uploads`. 
 
 ## Environment
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `VANTAPIX_ADMIN_USERNAME` | `admin` | Username for the seeded administrator. |
-| `VANTAPIX_ADMIN_PASSWORD` | `vantapix-demo` | Password for the seeded administrator. Change it. |
-| `VANTAPIX_SESSION_SECRET` | dev-only fallback | HMAC key for the session cookie. Use 64 random characters. |
-| `VANTAPIX_API_TOKEN_PEPPER` | dev-only fallback | Pepper added before token hashes are stored. |
-| `VANTAPIX_STORAGE_DIR` | `.data` | Metadata and the default local strategy. |
-| `VANTAPIX_PUBLIC_BASE_URL` | request origin | Fallback origin for image links when neither the site URL nor a strategy public URL is set. |
+| Variable                    | Default           | Purpose                                                                                     |
+| --------------------------- | ----------------- | ------------------------------------------------------------------------------------------- |
+| `VANTAPIX_ADMIN_USERNAME`   | `admin`           | Username for the seeded administrator.                                                      |
+| `VANTAPIX_ADMIN_PASSWORD`   | `vantapix-demo`   | Password for the seeded administrator. Change it.                                           |
+| `VANTAPIX_SESSION_SECRET`   | dev-only fallback | HMAC key for the session cookie. Use 64 random characters.                                  |
+| `VANTAPIX_API_TOKEN_PEPPER` | dev-only fallback | Pepper added before token hashes are stored.                                                |
+| `VANTAPIX_STORAGE_DIR`      | `.data`           | Metadata and the default local strategy.                                                    |
+| `VANTAPIX_PUBLIC_BASE_URL`  | request origin    | Fallback origin for image links when neither the site URL nor a strategy public URL is set. |
 
 ## Data and backup
 
@@ -97,30 +100,30 @@ curl -X POST http://localhost:3000/api/images/upload \
 
 The response contains `url`, `thumbUrl`, `width`, `height`, `size`, `mime`, `albumId`, `ownerName` and `storageName` for each saved image.
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `POST` | `/api/auth/login` | Body `{ username, password }`; sets the session cookie |
-| `POST` | `/api/auth/logout` | Clear the session |
-| `GET` | `/api/auth/session` | Current user and site name |
-| `POST` | `/api/auth/password` | Body `{ current, next }` |
-| `GET` | `/api/images` | List with `page`, `limit`, `search`, `album`, `order` |
-| `POST` | `/api/images/upload` | Multipart upload; session cookie or Bearer token |
-| `PATCH` | `/api/images/:id` | Rename or set `albumId` |
-| `DELETE` | `/api/images/:id` | Remove the record and both files |
-| `POST` | `/api/images/bulk-delete` | Body `{ ids }` |
-| `POST` | `/api/images/bulk-album` | Body `{ ids, albumId }` |
-| `GET/POST` | `/api/albums` | List or create |
-| `PATCH/DELETE` | `/api/albums/:id` | Rename or delete |
-| `GET/POST` | `/api/tokens` | List or create a token |
-| `DELETE` | `/api/tokens/:id` | Revoke |
-| `GET` | `/api/stats` | Counts, bytes and quota |
-| `GET` | `/api/site` | Public site name, description, ICP and developer |
-| `GET` | `/api/options` | Public upload limits and accepted formats |
-| `GET/PATCH` | `/api/settings` | Administrator only |
-| `GET/POST` | `/api/users` | Administrator only |
-| `PATCH/DELETE` | `/api/users/:id` | Administrator only |
-| `GET/POST` | `/api/storage` | Administrator only |
-| `PATCH/DELETE` | `/api/storage/:id` | Administrator only |
+| Method         | Path                      | Purpose                                                |
+| -------------- | ------------------------- | ------------------------------------------------------ |
+| `POST`         | `/api/auth/login`         | Body `{ username, password }`; sets the session cookie |
+| `POST`         | `/api/auth/logout`        | Clear the session                                      |
+| `GET`          | `/api/auth/session`       | Current user and site name                             |
+| `POST`         | `/api/auth/password`      | Body `{ current, next }`                               |
+| `GET`          | `/api/images`             | List with `page`, `limit`, `search`, `album`, `order`  |
+| `POST`         | `/api/images/upload`      | Multipart upload; session cookie or Bearer token       |
+| `PATCH`        | `/api/images/:id`         | Rename or set `albumId`                                |
+| `DELETE`       | `/api/images/:id`         | Remove the record and both files                       |
+| `POST`         | `/api/images/bulk-delete` | Body `{ ids }`                                         |
+| `POST`         | `/api/images/bulk-album`  | Body `{ ids, albumId }`                                |
+| `GET/POST`     | `/api/albums`             | List or create                                         |
+| `PATCH/DELETE` | `/api/albums/:id`         | Rename or delete                                       |
+| `GET/POST`     | `/api/tokens`             | List or create a token                                 |
+| `DELETE`       | `/api/tokens/:id`         | Revoke                                                 |
+| `GET`          | `/api/stats`              | Counts, bytes and quota                                |
+| `GET`          | `/api/site`               | Public site name, description, ICP and developer       |
+| `GET`          | `/api/options`            | Public upload limits and accepted formats              |
+| `GET/PATCH`    | `/api/settings`           | Administrator only                                     |
+| `GET/POST`     | `/api/users`              | Administrator only                                     |
+| `PATCH/DELETE` | `/api/users/:id`          | Administrator only                                     |
+| `GET/POST`     | `/api/storage`            | Administrator only                                     |
+| `PATCH/DELETE` | `/api/storage/:id`        | Administrator only                                     |
 
 ## Security notes
 

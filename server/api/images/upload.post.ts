@@ -1,67 +1,89 @@
-import type { SavedImage } from '../../utils/storage'
-import { publicImage, saveImage } from '../../utils/storage'
-import { usedBytes } from '../../utils/access'
+import type { SavedImage } from "../../utils/storage";
+import { publicImage, saveImage } from "../../utils/storage";
+import { usedBytes } from "../../utils/access";
 
 export default defineEventHandler(async (event) => {
-  const { user } = await requireAuth(event)
-  const db = await readDatabase()
-  const settings = db.settings
+  const { user } = await requireAuth(event);
+  const db = await readDatabase();
+  const settings = db.settings;
   const form = await readUploadForm(event, {
     maxFiles: settings.maxFilesPerUpload,
     maxFileBytes: settings.maxFileBytes,
     maxBatchBytes: settings.maxBatchBytes,
-  })
+  });
 
-  const requestedAlbum = typeof form.fields.albumId === 'string' ? form.fields.albumId.trim() : ''
-  const albumId = requestedAlbum && requestedAlbum !== 'none' ? requestedAlbum : null
+  const requestedAlbum =
+    typeof form.fields.albumId === "string" ? form.fields.albumId.trim() : "";
+  const albumId =
+    requestedAlbum && requestedAlbum !== "none" ? requestedAlbum : null;
   if (albumId) {
-    const album = db.albums.find((item) => item.id === albumId)
-    if (!album) throw createError({ statusCode: 400, statusMessage: '相册不存在。' })
-    if (user.role !== 'admin' && album.userId !== user.id) {
-      throw createError({ statusCode: 403, statusMessage: '这个相册不属于当前用户。' })
+    const album = db.albums.find((item) => item.id === albumId);
+    if (!album)
+      throw createError({ statusCode: 400, statusMessage: "相册不存在。" });
+    if (user.role !== "admin" && album.userId !== user.id) {
+      throw createError({
+        statusCode: 403,
+        statusMessage: "这个相册不属于当前用户。",
+      });
     }
   }
 
-  const strategy = db.strategies.find((item) => item.id === (user.storageId || settings.storageId))
-    || db.strategies.find((item) => item.id === settings.storageId)
-    || db.strategies[0]
-  if (!strategy) throw createError({ statusCode: 500, statusMessage: '没有可用的存储策略。' })
+  const strategy =
+    db.strategies.find(
+      (item) => item.id === (user.storageId || settings.storageId),
+    ) ||
+    db.strategies.find((item) => item.id === settings.storageId) ||
+    db.strategies[0];
+  if (!strategy)
+    throw createError({
+      statusCode: 500,
+      statusMessage: "没有可用的存储策略。",
+    });
 
-  const incomingBytes = form.files.reduce((sum, file) => sum + file.data.byteLength, 0)
+  const incomingBytes = form.files.reduce(
+    (sum, file) => sum + file.data.byteLength,
+    0,
+  );
   if (user.quotaBytes !== null) {
-    const currentBytes = usedBytes(db.images.filter((image) => image.userId === user.id))
+    const currentBytes = usedBytes(
+      db.images.filter((image) => image.userId === user.id),
+    );
     if (currentBytes + incomingBytes > user.quotaBytes) {
       throw createError({
         statusCode: 413,
         statusMessage: `存储配额不足：已用 ${(currentBytes / 1024 / 1024).toFixed(1)} MB，上限 ${(user.quotaBytes / 1024 / 1024).toFixed(1)} MB。`,
-      })
+      });
     }
   }
 
-  const saved: SavedImage[] = []
-  const errors: string[] = []
+  const saved: SavedImage[] = [];
+  const errors: string[] = [];
   for (const file of form.files) {
     try {
-      saved.push(await saveImage(file, { albumId, userId: user.id, strategy, settings }))
+      saved.push(
+        await saveImage(file, { albumId, userId: user.id, strategy, settings }),
+      );
     } catch (error: unknown) {
-      errors.push(error instanceof Error ? error.message : `${file.filename}: 上传失败。`)
+      errors.push(
+        error instanceof Error ? error.message : `${file.filename}: 上传失败。`,
+      );
     }
   }
 
   if (saved.length === 0) {
     throw createError({
       statusCode: 415,
-      statusMessage: errors[0] || '没有图片被保存。',
+      statusMessage: errors[0] || "没有图片被保存。",
       data: { errors },
-    })
+    });
   }
 
   await mutateDatabase((current) => {
-    for (const item of saved) current.images.push(item.record)
-  })
+    for (const item of saved) current.images.push(item.record);
+  });
 
-  setResponseStatus(event, 201)
-  const origin = getRequestURL(event).origin
+  setResponseStatus(event, 201);
+  const origin = getRequestURL(event).origin;
   return {
     data: saved.map((item) => ({
       ...publicImage(item.record, strategy, origin, settings.siteUrl),
@@ -70,5 +92,5 @@ export default defineEventHandler(async (event) => {
       warnings: item.warnings,
     })),
     errors,
-  }
-})
+  };
+});
