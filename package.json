@@ -1,0 +1,29 @@
+{
+  "name": "vantapix",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "generate": "nuxt generate",
+    "preview": "nuxt preview",
+    "start": "node --env-file-if-exists=.env .output/server/index.mjs",
+    "postinstall": "nuxt prepare",
+    "typecheck": "vue-tsc --noEmit -p .nuxt/tsconfig.json"
+  },
+  "dependencies": {
+    "busboy": "^1.6.0",
+    "nuxt": "^4.7.1",
+    "sharp": "^0.35.6",
+    "vue": "^3.5.0",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "@types/busboy": "^1.5.4",
+    "typescript": "^5.9.0",
+    "vue-tsc": "^3.1.0"
+  }
+}

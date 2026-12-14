@@ -1,0 +1,174 @@
+import { randomBytes } from 'node:crypto'
+import { mkdir, rm, stat, writeFile } from 'node:fs/promises'
+import { join, sep } from 'node:path'
+import sharp from 'sharp'
+import type { Metadata } from 'sharp'
+import type { Stats } from 'node:fs'
+import type { H3Event } from 'h3'
+import type { ImageRecord, SettingsRecord, StorageStrategyRecord } from '../../shared/types'
+import { readDatabase, strategyRootPath } from './db'
+
+const ALLOWED: Record<string, true> = { jpeg: true, png: true, webp: true, gif: true, avif: true }
+const MAX_INPUT_PIXELS = 100_000_000
+const config = useRuntimeConfig()
+
+const EXTENSIONS: Record<string, string> = {
+  jpeg: 'jpg',
+  png: 'png',
+  webp: 'webp',
+  gif: 'gif',
+  avif: 'avif',
+}
+
+const MIME: Record<string, string> = {
+  jpg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  avif: 'image/avif',
+}
+
+export function mimeFor(filename: string): string {
+  const ext = filename.split('.').pop()?.toLowerCase() ?? ''
+  return MIME[ext] || 'application/octet-stream'
+}
+
+function cleanName(filename: string): string {
+  const stripped = filename.replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-').trim()
+  return (stripped || 'image').slice(0, 120)
+}
+
+function configuredBase(): string {
+  return String(process.env.VANTAPIX_PUBLIC_BASE_URL || config.publicBaseUrl || '').replace(/\/+$/, '')
+}
+
+export function publicImage(
+  record: ImageRecord,
+  strategy: StorageStrategyRecord | undefined,
+  requestOrigin?: string,
+  siteUrl?: string,
+) {
+  const strategyBase = strategy?.publicBase?.replace(/\/+$/, '')
+  const siteBase = siteUrl?.replace(/\/+$/, '')
+  const base = strategyBase || siteBase || configuredBase() || requestOrigin || ''
+  return {
+    ...record,
+    url: `${base}/i/${record.filename}`,
+    thumbUrl: `${base}/i/${record.thumb}`,
+  }
+}
+
+export interface SavedImage {
+  record: ImageRecord
+  warnings: string[]
+}
+
+export interface SaveImageOptions {
+  albumId: string | null
+  userId: string
+  strategy: StorageStrategyRecord
+  settings: SettingsRecord
+}
+
+export async function saveImage(
+  file: { filename: string; mime: string; data: Buffer },
+  options: SaveImageOptions,
+): Promise<SavedImage> {
+  const warnings: string[] = []
+  let metadata: Metadata
+  try {
+    metadata = await sharp(file.data, { limitInputPixels: MAX_INPUT_PIXELS, animated: false, failOn: 'error' }).metadata()
+  } catch {
+    throw createError({ statusCode: 415, statusMessage: `${file.filename}: 无法读取这张图片。` })
+  }
+
+  const format = metadata.format
+  if (!format || !ALLOWED[format] || !options.settings.allowedFormats.includes(format)) {
+    throw createError({ statusCode: 415, statusMessage: `${file.filename}: 不支持的图片格式。` })
+  }
+  if (!metadata.width || !metadata.height) {
+    throw createError({ statusCode: 415, statusMessage: `${file.filename}: 图片缺少可读取的尺寸。` })
+  }
+
+  const id = randomBytes(12).toString('base64url')
+  const ext = EXTENSIONS[format]!
+  const filename = `${id}.${ext}`
+  const thumb = `${id}-thumb.webp`
+  const root = strategyRootPath(options.strategy)
+  await mkdir(root, { recursive: true })
+  const originalPath = join(root, filename)
+  const thumbPath = join(root, thumb)
+
+  await writeFile(originalPath, file.data)
+  try {
+    const small = await sharp(file.data, { limitInputPixels: MAX_INPUT_PIXELS, animated: false, failOn: 'error' })
+      .rotate()
+      .resize({ width: options.settings.thumbnailWidth, height: options.settings.thumbnailWidth, fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 78 })
+      .toFile(thumbPath)
+    if (!small.width || !small.height) warnings.push('A thumbnail was written without dimensions.')
+  } catch (error) {
+    await rm(originalPath, { force: true })
+    await rm(thumbPath, { force: true })
+    throw createError({ statusCode: 415, statusMessage: `${file.filename}: 图片无法生成缩略图。`, cause: error })
+  }
+
+  const record: ImageRecord = {
+    id,
+    userId: options.userId,
+    storageId: options.strategy.id,
+    name: cleanName(file.filename),
+    filename,
+    thumb,
+    mime: MIME[ext]!,
+    size: file.data.byteLength,
+    width: metadata.width,
+    height: metadata.height,
+    albumId: options.albumId,
+    createdAt: new Date().toISOString(),
+  }
+
+  return { record, warnings }
+}
+
+export async function removeImageFiles(record: ImageRecord, strategy: StorageStrategyRecord | undefined): Promise<void> {
+  if (!strategy) return
+  const root = strategyRootPath(strategy)
+  await Promise.all([
+    rm(join(root, record.filename), { force: true }),
+    rm(join(root, record.thumb), { force: true }),
+  ])
+}
+
+export interface ImageFile {
+  name: string
+  path: string
+  info: Stats
+}
+
+export async function resolveImageFile(event: H3Event): Promise<ImageFile> {
+  const name = getRouterParam(event, 'file')
+  if (!name || !/^[A-Za-z0-9_-]{8,100}(-thumb)?\.(jpg|jpeg|png|webp|gif|avif)$/.test(name)) {
+    throw createError({ statusCode: 404, statusMessage: '图片不存在。' })
+  }
+
+  const db = await readDatabase()
+  const record = db.images.find((image) => image.filename === name || image.thumb === name)
+  if (!record) throw createError({ statusCode: 404, statusMessage: '图片不存在。' })
+  const strategy = db.strategies.find((item) => item.id === record.storageId) || db.strategies.find((item) => item.id === db.settings.storageId) || db.strategies[0]
+  if (!strategy) throw createError({ statusCode: 404, statusMessage: '图片不存在。' })
+  const root = strategyRootPath(strategy)
+  const path = join(root, name)
+  if (!path.startsWith(root + sep)) {
+    throw createError({ statusCode: 404, statusMessage: '图片不存在。' })
+  }
+
+  let info: Stats
+  try {
+    info = await stat(path)
+  } catch {
+    throw createError({ statusCode: 404, statusMessage: '图片不存在。' })
+  }
+  if (!info.isFile()) throw createError({ statusCode: 404, statusMessage: '图片不存在。' })
+  return { name, path, info }
+}

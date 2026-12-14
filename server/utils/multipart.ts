@@ -1,0 +1,117 @@
+import Busboy from 'busboy'
+import type { H3Event } from 'h3'
+
+export interface UploadedPart {
+  filename: string
+  mime: string
+  data: Buffer
+}
+
+export interface UploadForm {
+  files: UploadedPart[]
+  fields: Record<string, string>
+}
+
+export interface UploadLimits {
+  maxFiles: number
+  maxFileBytes: number
+  maxBatchBytes: number
+}
+
+export function readUploadForm(event: H3Event, limits: UploadLimits): Promise<UploadForm> {
+  const { promise, resolve, reject } = Promise.withResolvers<UploadForm>()
+  const req = event.node.req
+  const contentType = req.headers['content-type'] || ''
+  if (!contentType.toLowerCase().includes('multipart/form-data')) {
+    reject(createError({ statusCode: 415, statusMessage: 'Send a multipart/form-data upload.' }))
+    return promise
+  }
+
+  let busboy: ReturnType<typeof Busboy>
+  try {
+    busboy = Busboy({
+      headers: req.headers,
+      limits: {
+        files: limits.maxFiles,
+        fileSize: limits.maxFileBytes,
+        fields: 10,
+        parts: limits.maxFiles + 12,
+      },
+    })
+  } catch {
+    reject(createError({ statusCode: 400, statusMessage: 'The multipart body is malformed.' }))
+    return promise
+  }
+
+  const files: UploadedPart[] = []
+  const fields: Record<string, string> = {}
+  let total = 0
+  let failed = false
+  let pending = 0
+
+  const fail = (message: string, statusCode = 413) => {
+    if (failed) return
+    failed = true
+    reject(createError({ statusCode, statusMessage: message }))
+  }
+
+  busboy.on('field', (name, value) => {
+    fields[name] = value
+  })
+
+  busboy.on('file', (name, stream, info) => {
+    pending += 1
+    const chunks: Buffer[] = []
+    let bytes = 0
+    let truncated = false
+
+    stream.on('limit', () => {
+      truncated = true
+    })
+    stream.on('data', (chunk: Buffer) => {
+      bytes += chunk.length
+      total += chunk.length
+      if (total > limits.maxBatchBytes) {
+        fail('The upload is over the batch limit. Send fewer files or smaller files.')
+        stream.resume()
+        return
+      }
+      if (!truncated) chunks.push(chunk)
+    })
+    stream.on('end', () => {
+      pending -= 1
+      if (truncated) {
+        fail(`${info.filename || 'This file'} is too large for this instance.`)
+        return
+      }
+      if (!failed) {
+        files.push({
+          filename: info.filename || 'image',
+          mime: info.mimeType || 'application/octet-stream',
+          data: Buffer.concat(chunks),
+        })
+      }
+    })
+    stream.on('error', () => fail('A file stopped while it was being read.', 400))
+  })
+
+  busboy.on('filesLimit', () => fail(`Send ${limits.maxFiles} images at a time or fewer.`))
+  busboy.on('fieldsLimit', () => fail('Too many form fields.', 400))
+  busboy.on('partsLimit', () => fail('Too many form parts.', 400))
+  busboy.on('error', () => fail('The upload could not be read.', 400))
+  busboy.on('close', () => {
+    if (failed) return
+    if (pending !== 0) {
+      fail('The upload ended before every file was read.', 400)
+      return
+    }
+    if (files.length === 0) {
+      reject(createError({ statusCode: 400, statusMessage: 'Choose at least one image.' }))
+      return
+    }
+    resolve({ files, fields })
+  })
+
+  req.pipe(busboy)
+  return promise
+}

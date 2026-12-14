@@ -1,0 +1,38 @@
+import type { Database, ImageRecord, UserRecord } from '../../shared/types'
+
+export function canManage(user: UserRecord, ownerId: string): boolean {
+  return user.role === 'admin' || user.id === ownerId
+}
+
+export function visibleImages(db: Database, user: UserRecord): ImageRecord[] {
+  return user.role === 'admin' ? db.images : db.images.filter((image) => image.userId === user.id)
+}
+
+export function usedBytes(images: ImageRecord[]): number {
+  return images.reduce((sum, image) => sum + image.size, 0)
+}
+
+export function formatSettings(database: Database) {
+  const storage = database.strategies.find((strategy) => strategy.id === database.settings.storageId)
+  return { ...database.settings, storageName: storage?.name || '本地磁盘' }
+}
+
+export function userView(database: Database, user: UserRecord): import('../../shared/types').UserView {
+  const defaultStorage = database.strategies.find((strategy) => strategy.id === database.settings.storageId)
+  const storage = database.strategies.find((strategy) => strategy.id === (user.storageId || database.settings.storageId))
+  const images = database.images.filter((image) => image.userId === user.id)
+  return {
+    id: user.id,
+    username: user.username,
+    displayName: user.displayName,
+    role: user.role,
+    active: user.active,
+    quotaBytes: user.quotaBytes,
+    storageId: user.storageId,
+    storageName: (storage || defaultStorage)?.name || '本地磁盘',
+    createdAt: user.createdAt,
+    lastLoginAt: user.lastLoginAt,
+    imageCount: images.length,
+    bytes: usedBytes(images),
+  }
+}
