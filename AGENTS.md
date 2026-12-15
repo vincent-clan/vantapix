@@ -50,7 +50,11 @@ server/                     Nitro server; files under api/ and routes/ are auto-
     auth.ts                 HMAC session cookie, Bearer tokens, requireAuth/requireAdmin, login throttle
     access.ts               permission checks and record → view mapping
     storage.ts              sharp validation + thumbnail, save/remove files, public URLs, resolveImageFile
-    multipart.ts            busboy parser with file/batch limits
+    avatar.ts               avatar processing and storage (local disk or Blobs)
+    blobs.ts                Netlify Blobs wrapper (db, images, avatars, conditional writes)
+    runtime-mode.ts         local vs netlify storage mode detection and Netlify safety checks
+    url.ts                  forwarded-aware origin/protocol and trusted client IP
+    multipart.ts            busboy parser with file/batch limits; handles web-request body streams
     password.ts             scrypt hash/verify
 shared/                     imported by both app/ and server/ (`~~/shared/...`)
   types.ts                  every record, view and DTO type
@@ -58,6 +62,7 @@ shared/                     imported by both app/ and server/ (`~~/shared/...`)
 public/                     static assets
   demo/*.webp               sample photos used by the login preview and /credits
   favicon.svg gpl-3.0.txt
+netlify.toml                Netlify build template (bun build, dist, NITRO_PRESET=netlify)
 .data/                      runtime state, gitignored — never commit or hand-edit
   db.json                   users, images, albums, tokens, strategies, settings
   uploads/                  default local storage strategy
@@ -69,7 +74,8 @@ public/                     static assets
 - Endpoint naming follows Nitro: `server/api/<resource>/index.<method>.ts` and `<resource>/[id].<method>.ts`. Return plain objects; throw `createError({ statusCode, statusMessage })`. User-facing messages are Chinese.
 - Every console endpoint calls `requireAuth` or `requireAdmin` from `server/utils/auth.ts`. Public by design: `api/site`, `api/options`, `api/auth/login`, and `/i/:file`. Admin-only resources: settings, users, storage.
 - Ownership goes through `server/utils/access.ts`: admins see everything, regular users only their own images/albums. Reuse these helpers instead of re-implementing role checks.
-- All metadata goes through `readDatabase` / `mutateDatabase` (`mutateDatabase` serializes writes and rewrites the file atomically). Do not read or patch `.data/db.json` directly; the database is normalized on every read.
+- All metadata goes through `readDatabase` / `mutateDatabase` (`mutateDatabase` serializes writes and rewrites the file atomically; in Netlify mode it uses Blobs ETag conditional writes with retries). Do not read or patch `.data/db.json` directly; the database is normalized on every read.
+- Storage mode is `local` by default and switches to `netlify` automatically when `NETLIFY=true` (override with `VANTAPIX_STORAGE_MODE`). Netlify mode keeps `db.json`, `uploads/*` and `avatars/*` in Netlify Blobs and exposes only the default `Netlify Blobs` strategy; local-directory operations and mutation APIs are disabled there.
 - The console UI is a single SPA at `app/pages/app/index.vue`: data fetching, view state and actions live there, and components receive props/emits. Put new global styles in `app/assets/app.css`.
 - UI copy is Chinese while code, comments and identifiers are English. Keep new user-facing strings Chinese.
 - `README.md` (English) and `README.zh-CN.md` (Chinese) are mirrors; update both when changing documented behavior.

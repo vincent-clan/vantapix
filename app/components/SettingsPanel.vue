@@ -35,8 +35,12 @@ watch(
     siteUrl.value = value.siteUrl;
     description.value = value.description;
     icp.value = value.icp;
-    maxFileMb.value = String(Math.round((value.maxFileBytes / MB) * 10) / 10);
-    maxBatchMb.value = String(Math.round((value.maxBatchBytes / MB) * 10) / 10);
+    maxFileMb.value = String(
+      Math.round((value.maxFileBytes / MB) * 10) / 10,
+    );
+    maxBatchMb.value = String(
+      Math.round((value.maxBatchBytes / MB) * 10) / 10,
+    );
     maxFiles.value = String(value.maxFilesPerUpload);
     thumbWidth.value = String(value.thumbnailWidth);
     storageId.value = value.storageId;
@@ -104,14 +108,21 @@ function submit() {
       class="admin-form settings-form"
       @submit.prevent="submit"
     >
-      <p v-if="formError" class="form-error" role="alert">{{ formError }}</p>
+      <p v-if="formError" class="form-error" role="alert">
+        {{ formError }}
+      </p>
 
       <fieldset class="form-section">
         <legend>站点</legend>
         <div class="form-grid form-grid--two">
           <label class="c-field">
             <span class="c-label">站点名称</span>
-            <input v-model="siteName" class="c-input" maxlength="80" required />
+            <input
+              v-model="siteName"
+              class="c-input"
+              maxlength="80"
+              required
+            />
           </label>
           <label class="c-field">
             <span class="c-label">站点地址</span>
@@ -132,7 +143,11 @@ function submit() {
           </label>
           <label class="c-field">
             <span class="c-label">ICP 备案号</span>
-            <input v-model="icp" class="c-input" placeholder="选填" />
+            <input
+              v-model="icp"
+              class="c-input"
+              placeholder="选填"
+            />
           </label>
         </div>
       </fieldset>
@@ -210,18 +225,23 @@ function submit() {
               :key="strategy.id"
               :value="strategy.id"
             >
-              {{ strategy.name }}{{ strategy.isDefault ? "（当前默认）" : "" }}
+              {{ strategy.name
+              }}{{ strategy.isDefault ? "（当前默认）" : "" }}
             </option>
           </select>
         </label>
-        <p class="form-note">用户没有单独指定策略时，上传会写入这里。</p>
+        <p class="form-note">
+          用户没有单独指定策略时，上传会写入这里。
+        </p>
       </fieldset>
 
       <div class="admin-form__foot">
         <p class="form-note">
-          修改默认存储后，新上传会写到新目录；旧图片仍从原策略读取。
+          新上传会写入所选存储策略；旧图片仍从原策略读取。
         </p>
-        <button class="c-btn c-btn--primary" type="submit">保存设置</button>
+        <button class="c-btn c-btn--primary" type="submit">
+          保存设置
+        </button>
       </div>
     </form>
 

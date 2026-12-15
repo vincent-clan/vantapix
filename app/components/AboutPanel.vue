@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { APP_VERSION, DEVELOPER } from "~~/shared/site";
+import type { StorageMode } from "~~/shared/types";
 
-defineProps<{ siteName: string; description: string; icp: string }>();
+defineProps<{
+  siteName: string;
+  description: string;
+  icp: string;
+  storageMode?: StorageMode;
+}>();
 </script>
 
 <template>
@@ -57,11 +63,24 @@ defineProps<{ siteName: string; description: string; icp: string }>();
           </div>
           <div>
             <dt>存储</dt>
-            <dd>本地磁盘策略</dd>
+            <dd>
+              {{
+                storageMode === "netlify"
+                  ? "Netlify Blobs"
+                  : "本地磁盘策略"
+              }}
+            </dd>
           </div>
           <div>
             <dt>数据</dt>
-            <dd><code>.data/db.json</code> + 原图目录</dd>
+            <dd>
+              <template v-if="storageMode === 'netlify'">
+                Netlify Blobs <code>db.json</code> + 图片与头像
+              </template>
+              <template v-else>
+                <code>.data/db.json</code> + 原图目录
+              </template>
+            </dd>
           </div>
         </dl>
       </section>

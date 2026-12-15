@@ -1,5 +1,6 @@
 import type { ImageView } from "../../../shared/types";
 import { publicImage } from "../../utils/storage";
+import { requestOrigin } from "../../utils/url";
 
 export default defineEventHandler(async (event) => {
   const { user } = await requireAuth(event);
@@ -33,7 +34,7 @@ export default defineEventHandler(async (event) => {
 
   const total = items.length;
   const start = (page - 1) * limit;
-  const origin = getRequestURL(event).origin;
+  const origin = requestOrigin(event);
   const users = new Map(
     db.users.map((item) => [item.id, item.displayName || item.username]),
   );

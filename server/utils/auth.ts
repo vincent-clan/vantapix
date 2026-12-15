@@ -8,6 +8,7 @@ import type { H3Event } from "h3";
 import type { TokenRecord, UserRecord } from "../../shared/types";
 import { mutateDatabase, readDatabase } from "./db";
 import { verifyPassword } from "./password";
+import { requestProtocol } from "./url";
 
 const SESSION_COOKIE = "vantapix_session";
 const SESSION_TTL = 60 * 60 * 24 * 7;
@@ -94,7 +95,7 @@ export function writeSession(event: H3Event, userId: string): void {
   setCookie(event, SESSION_COOKIE, `${encoded}.${sign(encoded)}`, {
     httpOnly: true,
     sameSite: "lax",
-    secure: getRequestURL(event).protocol === "https:",
+    secure: requestProtocol(event) === "https",
     path: "/",
     maxAge: SESSION_TTL,
   });

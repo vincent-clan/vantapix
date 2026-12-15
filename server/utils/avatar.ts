@@ -1,10 +1,19 @@
 import { randomBytes } from "node:crypto";
-import { mkdir, rm, stat } from "node:fs/promises";
-import { join, sep } from "node:path";
+import { mkdir, rm, stat, writeFile } from "node:fs/promises";
 import type { Stats } from "node:fs";
+import { join, sep } from "node:path";
 import type { H3Event } from "h3";
 import sharp from "sharp";
+import type { Metadata } from "sharp";
+import {
+  blobAvatarKey,
+  deleteBlobFile,
+  readBlobBuffer,
+  readBlobSize,
+  writeBlobFile,
+} from "./blobs";
 import { dataDir } from "./db";
+import { isNetlifyMode } from "./runtime-mode";
 
 export const avatarsDir = join(dataDir, "avatars");
 const AVATAR_SIZE = 256;
@@ -17,7 +26,7 @@ export function avatarUrl(filename: string | null | undefined): string | null {
 }
 
 export async function saveAvatar(data: Buffer): Promise<string> {
-  let metadata: sharp.Metadata;
+  let metadata: Metadata;
   try {
     metadata = await sharp(data, {
       limitInputPixels: MAX_INPUT_PIXELS,
@@ -43,10 +52,9 @@ export async function saveAvatar(data: Buffer): Promise<string> {
   }
 
   const filename = `${randomBytes(12).toString("base64url")}.webp`;
-  const target = join(avatarsDir, filename);
-  await mkdir(avatarsDir, { recursive: true });
+  let processed: Buffer;
   try {
-    await sharp(data, {
+    processed = await sharp(data, {
       limitInputPixels: MAX_INPUT_PIXELS,
       animated: false,
       failOn: "error",
@@ -57,12 +65,39 @@ export async function saveAvatar(data: Buffer): Promise<string> {
         position: "attention",
       })
       .webp({ quality: 84 })
-      .toFile(target);
+      .toBuffer();
   } catch (error) {
-    await rm(target, { force: true });
     throw createError({
       statusCode: 415,
       statusMessage: "头像处理失败。",
+      cause: error,
+    });
+  }
+
+  if (isNetlifyMode()) {
+    const key = blobAvatarKey(filename);
+    try {
+      await writeBlobFile(key, processed);
+    } catch (error) {
+      await deleteBlobFile(key).catch(() => undefined);
+      throw createError({
+        statusCode: 500,
+        statusMessage: "头像写入 Netlify Blobs 失败。",
+        cause: error,
+      });
+    }
+    return filename;
+  }
+
+  const target = join(avatarsDir, filename);
+  await mkdir(avatarsDir, { recursive: true });
+  try {
+    await writeFile(target, processed);
+  } catch (error) {
+    await rm(target, { force: true });
+    throw createError({
+      statusCode: 500,
+      statusMessage: "头像保存失败。",
       cause: error,
     });
   }
@@ -73,20 +108,44 @@ export async function removeAvatarFile(
   filename: string | null | undefined,
 ): Promise<void> {
   if (!filename || !AVATAR_FILE.test(filename)) return;
+  if (isNetlifyMode()) {
+    await deleteBlobFile(blobAvatarKey(filename));
+    return;
+  }
   await rm(join(avatarsDir, filename), { force: true });
 }
 
 export interface AvatarFile {
   name: string;
-  path: string;
-  info: Stats;
+  size: number;
+  path?: string;
+  data?: Buffer;
 }
 
-export async function resolveAvatarFile(event: H3Event): Promise<AvatarFile> {
+export async function resolveAvatarFile(
+  event: H3Event,
+  options: { withBody?: boolean } = {},
+): Promise<AvatarFile> {
+  const withBody = options.withBody !== false;
   const name = getRouterParam(event, "file");
   if (!name || !AVATAR_FILE.test(name)) {
     throw createError({ statusCode: 404, statusMessage: "头像不存在。" });
   }
+
+  if (isNetlifyMode()) {
+    const key = blobAvatarKey(name);
+    if (!withBody) {
+      const size = await readBlobSize(key);
+      if (size === null)
+        throw createError({ statusCode: 404, statusMessage: "头像不存在。" });
+      return { name, size };
+    }
+    const data = await readBlobBuffer(key);
+    if (!data)
+      throw createError({ statusCode: 404, statusMessage: "头像不存在。" });
+    return { name, size: data.byteLength, data };
+  }
+
   const path = join(avatarsDir, name);
   if (!path.startsWith(avatarsDir + sep)) {
     throw createError({ statusCode: 404, statusMessage: "头像不存在。" });
@@ -97,9 +156,7 @@ export async function resolveAvatarFile(event: H3Event): Promise<AvatarFile> {
   } catch {
     throw createError({ statusCode: 404, statusMessage: "头像不存在。" });
   }
-  if (!info.isFile()) {
+  if (!info.isFile())
     throw createError({ statusCode: 404, statusMessage: "头像不存在。" });
-  }
-  return { name, path, info };
+  return { name, size: info.size, path };
 }
-

@@ -1,5 +1,6 @@
 import type { SettingsView } from "../../../shared/types";
 import { formatSettings } from "../../utils/access";
+import { isNetlifyMode, NETLIFY_SAFE_UPLOAD_BYTES } from "../../utils/runtime-mode";
 
 const FORMATS = ["jpeg", "png", "webp", "gif", "avif"];
 
@@ -35,12 +36,24 @@ export default defineEventHandler(async (event): Promise<SettingsView> => {
       db.settings.description = body.description.slice(0, 500);
     if (typeof body.icp === "string")
       db.settings.icp = body.icp.trim().slice(0, 120);
+    const netlify = isNetlifyMode();
+    const maxFileLimit = netlify
+      ? NETLIFY_SAFE_UPLOAD_BYTES
+      : 1024 * 1024 * 1024;
+    const maxBatchLimit = netlify
+      ? NETLIFY_SAFE_UPLOAD_BYTES
+      : 5 * 1024 * 1024 * 1024;
+    const netlifyLimitNote = netlify
+      ? "Netlify Functions 单次请求上限为 6 MB，这里最多允许 5 MB。"
+      : "";
     if (body.maxFileBytes !== undefined) {
       const value = Math.floor(Number(body.maxFileBytes));
-      if (!Number.isFinite(value) || value < 1024 || value > 1024 * 1024 * 1024)
+      if (!Number.isFinite(value) || value < 1024 || value > maxFileLimit)
         throw createError({
           statusCode: 400,
-          statusMessage: "单文件上限需在 1 KB 到 1 GB 之间。",
+          statusMessage: netlify
+            ? netlifyLimitNote
+            : "单文件上限需在 1 KB 到 1 GB 之间。",
         });
       db.settings.maxFileBytes = value;
     }
@@ -49,11 +62,13 @@ export default defineEventHandler(async (event): Promise<SettingsView> => {
       if (
         !Number.isFinite(value) ||
         value < db.settings.maxFileBytes ||
-        value > 5 * 1024 * 1024 * 1024
+        value > maxBatchLimit
       )
         throw createError({
           statusCode: 400,
-          statusMessage: "单次上限必须不小于单文件上限，且不超过 5 GB。",
+          statusMessage: netlify
+            ? netlifyLimitNote
+            : "单次上限必须不小于单文件上限，且不超过 5 GB。",
         });
       db.settings.maxBatchBytes = value;
     }

@@ -1,6 +1,7 @@
 import type { SavedImage } from "../../utils/storage";
 import { publicImage, saveImage } from "../../utils/storage";
 import { usedBytes } from "../../utils/access";
+import { requestOrigin } from "../../utils/url";
 
 export default defineEventHandler(async (event) => {
   const { user } = await requireAuth(event);
@@ -83,7 +84,7 @@ export default defineEventHandler(async (event) => {
   });
 
   setResponseStatus(event, 201);
-  const origin = getRequestURL(event).origin;
+  const origin = requestOrigin(event);
   return {
     data: saved.map((item) => ({
       ...publicImage(item.record, strategy, origin, settings.siteUrl),

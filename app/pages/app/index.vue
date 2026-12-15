@@ -89,7 +89,9 @@ const storageName = computed(
     () =>
         settings.value?.storageName ||
         currentUser.value?.storageName ||
-        "本地磁盘",
+        (siteInfo.value?.storageMode === "netlify"
+            ? "Netlify Blobs"
+            : "本地磁盘"),
 );
 const defaultPassword = computed(() =>
     Boolean(session.data.value?.usingDefaultPassword),
@@ -133,7 +135,9 @@ const topbarSub = computed(() => {
     if (activeView.value === "users")
         return `${users.value.length} 个账号 · 角色与配额`;
     if (activeView.value === "storage")
-        return `${strategies.value.length} 个本地策略`;
+        return siteInfo.value?.storageMode === "netlify"
+            ? "Netlify Blobs · 默认存储"
+            : `${strategies.value.length} 个本地策略`;
     if (activeView.value === "settings") return "站点信息、上传限制与默认存储";
     if (activeView.value === "tokens") return `${tokens.value.length} 个令牌`;
     if (activeView.value === "albums") return `${albums.value.length} 个相册`;
@@ -1013,6 +1017,7 @@ function changePage(delta: number) {
                 v-else-if="activeView === 'storage' && isAdmin"
                 ref="storagePanel"
                 :strategies="strategies"
+                :storage-mode="siteInfo?.storageMode || 'local'"
                 @create="createStrategy"
                 @update="updateStrategy"
                 @delete="deleteStrategy"
@@ -1056,6 +1061,7 @@ function changePage(delta: number) {
                 :site-name="siteName"
                 :description="siteInfo?.description || ''"
                 :icp="siteInfo?.icp || ''"
+                :storage-mode="siteInfo?.storageMode || 'local'"
             />
         </main>
 

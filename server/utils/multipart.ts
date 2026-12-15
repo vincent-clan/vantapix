@@ -1,3 +1,4 @@
+import { Readable } from "node:stream";
 import Busboy from "busboy";
 import type { H3Event } from "h3";
 
@@ -136,6 +137,33 @@ export function readUploadForm(
     resolve({ files, fields });
   });
 
-  req.pipe(busboy);
+  pipeRequestBody(event, req, busboy);
   return promise;
+}
+
+function pipeRequestBody(
+  event: H3Event,
+  req: H3Event["node"]["req"],
+  busboy: ReturnType<typeof Busboy>,
+): void {
+  // Nitro's web-request presets (Netlify Functions, Workers, etc.) run H3 on a
+  // mock Node request and expose the real web ReadableStream as `req.body`.
+  const body = (req as unknown as { body?: unknown }).body ?? event._requestBody;
+  if (body instanceof Uint8Array) {
+    busboy.end(Buffer.from(body));
+    return;
+  }
+  if (body && typeof (body as ReadableStream).getReader === "function") {
+    const stream = Readable.fromWeb(
+      body as import("node:stream/web").ReadableStream<Uint8Array>,
+    );
+    stream.on("error", () => busboy.destroy());
+    stream.pipe(busboy);
+    return;
+  }
+  if (body && typeof (body as NodeJS.ReadableStream).pipe === "function") {
+    (body as NodeJS.ReadableStream).pipe(busboy);
+    return;
+  }
+  req.pipe(busboy);
 }

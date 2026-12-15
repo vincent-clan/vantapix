@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import type { StorageStrategyView } from "~~/shared/types";
+import type { StorageMode, StorageStrategyView } from "~~/shared/types";
 
-const props = defineProps<{ strategies: StorageStrategyView[] }>();
+const props = defineProps<{
+  strategies: StorageStrategyView[];
+  storageMode?: StorageMode;
+}>();
 const emit = defineEmits<{
   create: [payload: Record<string, unknown>];
   update: [id: string, payload: Record<string, unknown>];
@@ -47,7 +50,8 @@ function submit() {
   }
   const base = publicBase.value.trim();
   if (base && !/^https?:\/\//i.test(base) && !base.startsWith("/")) {
-    formError.value = "公开地址必须以 http(s):// 或 / 开头，留空则走 /i 代理。";
+    formError.value =
+      "公开地址必须以 http(s):// 或 / 开头，留空则走 /i 代理。";
     return;
   }
   const payload = {
@@ -66,25 +70,45 @@ defineExpose({ reset });
     <div class="console-section-head">
       <div>
         <h2 id="storage-title">存储策略</h2>
-        <p>
+        <p v-if="storageMode === 'netlify'">
+          Netlify 模式使用默认的 Netlify Blobs
+          存储，原图、缩略图、头像与元数据都保存在站点绑定的 Blobs
+          中。
+        </p>
+        <p v-else>
           每个策略是一个本地目录。用户可以被分配到单独的策略，默认策略接收未指定的上传。
         </p>
       </div>
       <span class="console-count">{{ strategies.length }} 个策略</span>
     </div>
 
-    <form class="admin-form" @submit.prevent="submit">
+    <form
+      v-if="storageMode !== 'netlify'"
+      class="admin-form"
+      @submit.prevent="submit"
+    >
       <div class="admin-form__head">
         <h3>{{ title }}</h3>
-        <button v-if="editing" class="link-button" type="button" @click="reset">
+        <button
+          v-if="editing"
+          class="link-button"
+          type="button"
+          @click="reset"
+        >
           取消编辑
         </button>
       </div>
-      <p v-if="formError" class="form-error" role="alert">{{ formError }}</p>
+      <p v-if="formError" class="form-error" role="alert">
+        {{ formError }}
+      </p>
       <div class="form-grid form-grid--three">
         <label class="c-field">
           <span class="c-label">策略名称</span>
-          <input v-model="name" class="c-input" placeholder="例如 备份盘" />
+          <input
+            v-model="name"
+            class="c-input"
+            placeholder="例如 备份盘"
+          />
         </label>
         <label class="c-field">
           <span class="c-label">本地目录</span>
@@ -124,8 +148,14 @@ defineExpose({ reset });
         <div class="storage-card__head">
           <div>
             <h3>{{ strategy.name }}</h3>
-            <span class="status-pill is-on">本地磁盘</span>
-            <span v-if="strategy.isDefault" class="status-pill is-accent"
+            <span class="status-pill is-on">{{
+              storageMode === "netlify"
+                ? "Netlify Blobs"
+                : "本地磁盘"
+            }}</span>
+            <span
+              v-if="strategy.isDefault"
+              class="status-pill is-accent"
               >默认</span
             >
           </div>
@@ -136,7 +166,9 @@ defineExpose({ reset });
         </div>
         <dl class="storage-card__facts">
           <div>
-            <dt>目录</dt>
+            <dt>
+              {{ storageMode === "netlify" ? "前缀" : "目录" }}
+            </dt>
             <dd>
               <code>{{ strategy.root }}</code>
             </dd>
@@ -147,10 +179,17 @@ defineExpose({ reset });
           </div>
           <div>
             <dt>驱动</dt>
-            <dd>local</dd>
+            <dd>
+              {{
+                storageMode === "netlify" ? "netlify" : "local"
+              }}
+            </dd>
           </div>
         </dl>
-        <div class="storage-card__actions">
+        <div
+          v-if="storageMode !== 'netlify'"
+          class="storage-card__actions"
+        >
           <button
             v-if="!strategy.isDefault"
             class="c-btn c-btn--sm"

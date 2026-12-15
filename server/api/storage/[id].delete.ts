@@ -1,5 +1,13 @@
+import { isNetlifyMode } from "../../utils/runtime-mode";
+
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
+  if (isNetlifyMode()) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: "Netlify 模式使用默认 Netlify Blobs 存储，不能删除存储策略。",
+    });
+  }
   const id = getRouterParam(event, "id");
   if (!id)
     throw createError({ statusCode: 400, statusMessage: "缺少存储策略 id。" });

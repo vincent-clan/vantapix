@@ -131,7 +131,10 @@ function apiMessage(reason: unknown, fallback: string): string {
         <span>Nuxt 4</span>
         <span>Nitro</span>
         <span>Sharp</span>
-        <a :href="developer.url" target="_blank" rel="noopener noreferrer"
+        <a
+          :href="developer.url"
+          target="_blank"
+          rel="noopener noreferrer"
           >开发者 {{ developer.name }}</a
         >
       </div>
@@ -145,7 +148,9 @@ function apiMessage(reason: unknown, fallback: string): string {
           <p>用管理员创建的账号进入控制台。</p>
         </div>
 
-        <p v-if="error" class="login-form__error" role="alert">{{ error }}</p>
+        <p v-if="error" class="login-form__error" role="alert">
+          {{ error }}
+        </p>
 
         <label class="c-field">
           <span class="c-label">用户名</span>
@@ -174,19 +179,29 @@ function apiMessage(reason: unknown, fallback: string): string {
           />
         </label>
 
-        <button class="c-btn c-btn--primary" type="submit" :disabled="busy">
+        <button
+          class="c-btn c-btn--primary"
+          type="submit"
+          :disabled="busy"
+        >
           {{ busy ? "正在验证…" : "进入控制台" }}
         </button>
 
         <p class="login-form__hint">
-          初始管理员为 <code>admin</code>，密码来自 <code>.env</code> 的
-          <code>VANTAPIX_ADMIN_PASSWORD</code>。首次登录后点侧栏的“账户”修改。
+          初始管理员为 <code>admin</code>，密码来自
+          <code>.env</code> 的
+          <code>VANTAPIX_ADMIN_PASSWORD</code
+          >。首次登录后点侧栏的“账户”修改。
         </p>
 
         <div class="login-form__foot">
           <span>{{ siteName }} v{{ site?.version || "1.0.0" }}</span>
           <span v-if="site?.icp">{{ site.icp }}</span>
-          <span v-else>自托管 · 本地磁盘</span>
+          <span v-else>{{
+            site?.storageMode === "netlify"
+              ? "Netlify · Blobs"
+              : "自托管 · 本地磁盘"
+          }}</span>
         </div>
       </form>
     </section>

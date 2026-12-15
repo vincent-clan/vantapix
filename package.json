@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "license": "GPL-3.0",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "nuxt dev",
     "build": "nuxt build",
@@ -15,6 +17,7 @@
     "typecheck": "vue-tsc --noEmit -p .nuxt/tsconfig.json"
   },
   "dependencies": {
+    "@netlify/blobs": "^11.1.13",
     "busboy": "^1.6.0",
     "nuxt": "^4.7.1",
     "sharp": "^0.35.6",

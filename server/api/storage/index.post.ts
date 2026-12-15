@@ -2,6 +2,7 @@ import { mkdir } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
 import type { StorageStrategyView } from "../../../shared/types";
 import { strategyRootPath } from "../../utils/db";
+import { isNetlifyMode } from "../../utils/runtime-mode";
 
 function normalizePublicBase(value: unknown): string | null {
   const base =
@@ -19,6 +20,12 @@ function normalizePublicBase(value: unknown): string | null {
 export default defineEventHandler(
   async (event): Promise<StorageStrategyView> => {
     await requireAdmin(event);
+    if (isNetlifyMode()) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: "Netlify 模式使用默认 Netlify Blobs 存储，不能新增存储策略。",
+      });
+    }
     const body = await readBody<Record<string, unknown>>(event).catch(
       () => null,
     );

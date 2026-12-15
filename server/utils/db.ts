@@ -8,7 +8,19 @@ import type {
   StorageStrategyRecord,
   UserRecord,
 } from "../../shared/types";
+import {
+  NETLIFY_DB_KEY,
+  readBlobText,
+  safeBlobPrefix,
+  writeBlobText,
+} from "./blobs";
 import { hashPassword } from "./password";
+import {
+  assertNetlifyAdminPassword,
+  assertNetlifySecrets,
+  isNetlifyMode,
+  NETLIFY_SAFE_UPLOAD_BYTES,
+} from "./runtime-mode";
 
 const config = useRuntimeConfig();
 const storageSetting = process.env.VANTAPIX_STORAGE_DIR || config.storageDir;
@@ -22,6 +34,8 @@ export const databaseFile = join(base, "db.json");
 export const DEFAULT_STRATEGY_ID = "local";
 const DEFAULT_MAX_FILE = 25 * 1024 * 1024;
 const DEFAULT_MAX_BATCH = 100 * 1024 * 1024;
+const DEFAULT_MAX_FILES = 20;
+const NETLIFY_MAX_FILES = 10;
 const DEFAULT_THUMB_WIDTH = 640;
 const FORMATS = ["jpeg", "png", "webp", "gif", "avif"];
 
@@ -37,6 +51,16 @@ export function strategyRootPath(
 }
 
 function defaultStrategy(): StorageStrategyRecord {
+  if (isNetlifyMode()) {
+    return {
+      id: "netlify",
+      name: "Netlify Blobs",
+      driver: "netlify",
+      root: "uploads",
+      publicBase: null,
+      createdAt: new Date().toISOString(),
+    };
+  }
   return {
     id: DEFAULT_STRATEGY_ID,
     name: "本地磁盘",
@@ -47,19 +71,21 @@ function defaultStrategy(): StorageStrategyRecord {
   };
 }
 
-function defaultSettings(storageId = DEFAULT_STRATEGY_ID): SettingsRecord {
+function defaultSettings(storageId?: string): SettingsRecord {
+  const netlify = isNetlifyMode();
   return {
     siteName: "Vantapix",
     siteUrl: "",
-    description:
-      "自托管图床。原图、缩略图、相册、用户与存储策略都在自己的机器上。",
+    description: netlify
+      ? "基于 Netlify 的图床。原图、缩略图、相册、用户与设置存储在 Netlify Blobs。"
+      : "自托管图床。原图、缩略图、相册、用户与存储策略都在自己的机器上。",
     icp: "",
-    maxFileBytes: DEFAULT_MAX_FILE,
-    maxBatchBytes: DEFAULT_MAX_BATCH,
-    maxFilesPerUpload: 20,
+    maxFileBytes: netlify ? NETLIFY_SAFE_UPLOAD_BYTES : DEFAULT_MAX_FILE,
+    maxBatchBytes: netlify ? NETLIFY_SAFE_UPLOAD_BYTES : DEFAULT_MAX_BATCH,
+    maxFilesPerUpload: netlify ? NETLIFY_MAX_FILES : DEFAULT_MAX_FILES,
     thumbnailWidth: DEFAULT_THUMB_WIDTH,
     allowedFormats: [...FORMATS],
-    storageId,
+    storageId: storageId || defaultStrategy().id,
   };
 }
 
@@ -73,6 +99,7 @@ function nonNegative(value: unknown, fallback: number): number {
 }
 
 function normalizeDatabase(raw: Partial<Database> | null): Database {
+  const netlify = isNetlifyMode();
   const strategies =
     Array.isArray(raw?.strategies) && raw.strategies.length
       ? raw.strategies
@@ -86,10 +113,12 @@ function normalizeDatabase(raw: Partial<Database> | null): Database {
           .map((item) => ({
             id: item.id,
             name: item.name,
-            driver: "local" as const,
+            driver: netlify ? ("netlify" as const) : ("local" as const),
             root:
               typeof item.root === "string" && item.root.trim()
-                ? item.root.trim()
+                ? netlify
+                  ? safeBlobPrefix(item.root)
+                  : item.root.trim()
                 : "uploads",
             publicBase:
               typeof item.publicBase === "string" && item.publicBase.trim()
@@ -161,6 +190,16 @@ function normalizeDatabase(raw: Partial<Database> | null): Database {
     )
       ? String(rawSettings.storageId)
       : fallbackStrategy;
+  }
+  if (netlify) {
+    settings.maxFileBytes = Math.min(
+      Math.max(1024, settings.maxFileBytes),
+      NETLIFY_SAFE_UPLOAD_BYTES,
+    );
+    settings.maxBatchBytes = Math.min(
+      Math.max(settings.maxBatchBytes, settings.maxFileBytes),
+      NETLIFY_SAFE_UPLOAD_BYTES,
+    );
   }
 
   const users: UserRecord[] = Array.isArray(raw?.users)
@@ -283,6 +322,7 @@ async function seedAdmin(database: Database): Promise<boolean> {
       config.adminPassword ||
       "vantapix-demo",
   );
+  assertNetlifyAdminPassword(password);
   database.users.push({
     id: randomBytes(9).toString("base64url"),
     username,
@@ -299,22 +339,10 @@ async function seedAdmin(database: Database): Promise<boolean> {
   return true;
 }
 
-async function migrate(): Promise<void> {
-  await mkdir(uploadsDir, { recursive: true });
-  let raw: Partial<Database> | null = null;
-  let hasFile = true;
-  try {
-    const text = await readFile(databaseFile, "utf8");
-    const parsed: unknown = JSON.parse(text);
-    raw =
-      parsed && typeof parsed === "object"
-        ? (parsed as Partial<Database>)
-        : null;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-    hasFile = false;
-  }
-
+async function prepareDatabase(
+  raw: Partial<Database> | null,
+  hasFile: boolean,
+): Promise<{ database: Database; changed: boolean }> {
   const database = normalizeDatabase(raw);
   const seeded = await seedAdmin(database);
   if (!database.users.length)
@@ -323,6 +351,7 @@ async function migrate(): Promise<void> {
     database.users.find((user) => user.role === "admin")?.id ||
     database.users[0]!.id;
   const fallbackStorage = database.strategies[0]!.id;
+  const driver = isNetlifyMode() ? "netlify" : "local";
 
   let changed =
     !hasFile ||
@@ -330,7 +359,10 @@ async function migrate(): Promise<void> {
     raw?.version !== 2 ||
     !raw?.settings ||
     !raw?.strategies?.length ||
-    !raw?.users?.length;
+    !raw?.users?.length ||
+    Boolean(
+      raw?.strategies?.some((item) => item && item.driver !== driver),
+    );
   for (const image of database.images) {
     if (!image.userId) {
       image.userId = fallbackOwner;
@@ -353,7 +385,26 @@ async function migrate(): Promise<void> {
       changed = true;
     }
   }
+  return { database, changed };
+}
 
+async function migrateLocal(): Promise<void> {
+  await mkdir(uploadsDir, { recursive: true });
+  let raw: Partial<Database> | null = null;
+  let hasFile = true;
+  try {
+    const text = await readFile(databaseFile, "utf8");
+    const parsed: unknown = JSON.parse(text);
+    raw =
+      parsed && typeof parsed === "object"
+        ? (parsed as Partial<Database>)
+        : null;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    hasFile = false;
+  }
+
+  const { database, changed } = await prepareDatabase(raw, hasFile);
   if (changed) {
     await mkdir(dirname(databaseFile), { recursive: true });
     const tmp = `${databaseFile}.${process.pid}.tmp`;
@@ -367,16 +418,60 @@ async function migrate(): Promise<void> {
   );
 }
 
+async function migrateNetlify(): Promise<void> {
+  assertNetlifySecrets();
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const existing = await readBlobText(NETLIFY_DB_KEY);
+    let raw: Partial<Database> | null = null;
+    let hasFile = false;
+    if (existing) {
+      hasFile = true;
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(existing.text);
+      } catch (error) {
+        throw createError({
+          statusCode: 500,
+          statusMessage:
+            "The database file is not valid JSON. Restore db.json and restart.",
+          cause: error,
+        });
+      }
+      raw =
+        parsed && typeof parsed === "object"
+          ? (parsed as Partial<Database>)
+          : null;
+    }
+
+    const { database, changed } = await prepareDatabase(raw, hasFile);
+    if (!changed) return;
+    const result = await writeBlobText(
+      NETLIFY_DB_KEY,
+      JSON.stringify(database, null, 2),
+      existing?.etag ? { etag: existing.etag } : { onlyIfNew: true },
+    );
+    if (result.modified) return;
+    await new Promise((resolve) => setTimeout(resolve, 30 * (attempt + 1)));
+  }
+  throw createError({
+    statusCode: 503,
+    statusMessage: "数据库初始化发生并发冲突，请重试。",
+  });
+}
+
 export function ensureStorage(): Promise<void> {
   if (!initialized) {
-    initialized = migrate();
+    initialized = (isNetlifyMode() ? migrateNetlify() : migrateLocal()).catch(
+      (error) => {
+        initialized = null;
+        throw error;
+      },
+    );
   }
   return initialized;
 }
 
-export async function readDatabase(): Promise<Database> {
-  await ensureStorage();
-  const text = await readFile(databaseFile, "utf8");
+function parseDatabaseText(text: string): Database {
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
@@ -393,9 +488,61 @@ export async function readDatabase(): Promise<Database> {
   );
 }
 
+export async function readDatabase(): Promise<Database> {
+  await ensureStorage();
+  if (isNetlifyMode()) {
+    const existing = await readBlobText(NETLIFY_DB_KEY);
+    if (!existing) {
+      throw createError({
+        statusCode: 500,
+        statusMessage: "db.json is missing from Netlify Blobs.",
+      });
+    }
+    return parseDatabaseText(existing.text);
+  }
+  const text = await readFile(databaseFile, "utf8");
+  return parseDatabaseText(text);
+}
+
+async function mutateNetlifyDatabase<T>(
+  mutator: (db: Database) => T | Promise<T>,
+): Promise<T> {
+  await ensureStorage();
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const existing = await readBlobText(NETLIFY_DB_KEY);
+    if (!existing) {
+      throw createError({
+        statusCode: 500,
+        statusMessage: "db.json is missing from Netlify Blobs.",
+      });
+    }
+    const database = parseDatabaseText(existing.text);
+    const result = await mutator(database);
+    const write = await writeBlobText(
+      NETLIFY_DB_KEY,
+      JSON.stringify(database, null, 2),
+      existing.etag ? { etag: existing.etag } : undefined,
+    );
+    if (write.modified) return result;
+    await new Promise((resolve) => setTimeout(resolve, 25 * (attempt + 1)));
+  }
+  throw createError({
+    statusCode: 503,
+    statusMessage: "数据库写入冲突，请重试。",
+  });
+}
+
 export function mutateDatabase<T>(
   mutator: (db: Database) => T | Promise<T>,
 ): Promise<T> {
+  if (isNetlifyMode()) {
+    const run = queue.then(() => mutateNetlifyDatabase(mutator));
+    queue = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
   const run = queue.then(async () => {
     const database = await readDatabase();
     const result = await mutator(database);

@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import type { StorageStrategyView } from "../../../shared/types";
 import { strategyRootPath } from "../../utils/db";
+import { isNetlifyMode } from "../../utils/runtime-mode";
 
 function normalizePublicBase(value: unknown): string | null | undefined {
   if (value === undefined) return undefined;
@@ -19,6 +20,12 @@ function normalizePublicBase(value: unknown): string | null | undefined {
 export default defineEventHandler(
   async (event): Promise<StorageStrategyView> => {
     await requireAdmin(event);
+    if (isNetlifyMode()) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: "Netlify 模式使用默认 Netlify Blobs 存储，不能修改存储策略。",
+      });
+    }
     const id = getRouterParam(event, "id");
     if (!id)
       throw createError({

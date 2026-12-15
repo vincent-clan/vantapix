@@ -9,6 +9,8 @@
 
 开发者：[Vincent-the-gamer](https://github.com/Vincent-the-gamer)
 
+[![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/vincent-clan/vantapix)
+
 ## 已完成的功能
 
 - 使用用户名和密码登录。首次启动时根据 `.env` 初始化一个默认管理员。
@@ -20,14 +22,15 @@
 - 相册、名称搜索、批量复制、批量移动、批量删除。
 - 复制直链、Markdown、HTML 和 BBCode，以及缩略图链接。
 - 每个用户可创建 Bearer API 令牌；令牌只展示一次，并以 SHA-256 哈希存储。
-- 多个本地存储策略，各自拥有独立目录和可选的公开访问基础 URL。
-- 本地 JSON 元数据；无需数据库服务，单个 Node 进程即可运行。
+- 两种存储模式：本地磁盘（多个独立目录策略与可选公开访问基础 URL）和 Netlify Blobs（默认单个站点级存储）。
+- 本地 JSON 元数据；无需数据库服务。Netlify 上同一份 `db.json` 存在 Netlify Blobs 中，并通过条件写避免并发覆盖。
 - 登录页、控制台侧边栏和“关于”面板中展示开发者信息。
 
 ## 环境要求
 
 - Bun 或 Node.js 22+。
-- 一个可写的数据目录（默认为 `.data`）。
+- 本地模式：一个可写的数据目录（默认为 `.data`）。
+- Netlify 模式：不需要可写磁盘，自动使用 Netlify Blobs。
 
 ## 本地运行
 
@@ -54,6 +57,26 @@ docker build -t vantapix .
 docker run -p 3000:3000 --env-file .env -v vantapix-data:/app/.data vantapix
 ```
 
+## 部署到 Netlify
+
+点击上方的 **Deploy to Netlify** 按钮。`repository=` 参数只是模板源地址：Netlify 会连接你的 GitHub/GitLab 账号，**把仓库克隆到你自己账号下**，随后进入部署配置页，让你填写 `netlify.toml` 中 `[template.environment]` 声明的必填部署参数后再部署，不会直接从上游仓库部署。如果你想使用已有的 fork，把 `repository=` 后面的地址换成你的 fork 地址即可。
+
+请在 Netlify 配置表单中填写以下参数（也可以之后在 **Site configuration → Environment variables** 中设置并重新部署）：
+
+- `VANTAPIX_ADMIN_USERNAME`：初始管理员用户名（默认 `admin`）。
+- `VANTAPIX_ADMIN_PASSWORD`：初始管理员密码，至少 8 个字符。Netlify 模式会拒绝本地默认值 `vantapix-demo`。
+- `VANTAPIX_SESSION_SECRET` 和 `VANTAPIX_API_TOKEN_PEPPER`：两个独立的随机字符串，各至少 32 个字符（例如使用 `openssl rand -hex 32`）。
+
+之后 Netlify 会用 `netlify` Nitro 预设对你克隆出来的仓库执行 `bun run build`（配置见 `netlify.toml`），并部署无服务器函数和静态资源。
+
+Netlify 模式说明：
+
+- 运行时 `NETLIFY=true` 会自动选择 `VANTAPIX_STORAGE_MODE=netlify`。所有数据都在站点绑定的 Netlify Blobs 存储中：`db.json`、`uploads/` 下的原图和缩略图，以及 `avatars/` 下的头像。
+- Netlify 模式只使用默认的 `Netlify Blobs` 存储策略，控制台和 API 都禁用新增、编辑、删除本地存储策略。
+- Netlify Functions 的同步请求体上限为 6 MB。Netlify 模式默认将单文件和单次上传上限设为 5 MB，单次最多 10 个文件；设置 API 也会拒绝更大的值。
+- 元数据写入使用 Netlify Blobs 条件写（ETag compare-and-swap）和重试，避免多个函数实例并发覆盖。
+- 生产环境和部署预览共享同一个站点级 Blobs 存储；需要隔离数据时可设置不同的 `VANTAPIX_BLOBS_STORE`。
+
 ## 首次启动
 
 如果 `db.json` 中没有任何用户，服务端会创建一个管理员：
@@ -66,6 +89,8 @@ docker run -p 3000:3000 --env-file .env -v vantapix-data:/app/.data vantapix
 
 默认本地策略名为 `本地磁盘`，根目录位于 `.data/uploads`。可以编辑它，也可以在“存储策略”下添加更多本地目录。未指定策略的用户会使用当前默认策略。
 
+Netlify 模式下默认策略为 `Netlify Blobs`，前缀为 `uploads`，在首次请求时自动创建，不使用文件系统目录。
+
 ## 环境变量
 
 | 变量                        | 默认值         | 用途                                                          |
@@ -75,6 +100,9 @@ docker run -p 3000:3000 --env-file .env -v vantapix-data:/app/.data vantapix
 | `VANTAPIX_SESSION_SECRET`   | 仅开发用回退值 | 会话 Cookie 的 HMAC 密钥，请使用 64 位随机字符。              |
 | `VANTAPIX_API_TOKEN_PEPPER` | 仅开发用回退值 | 存储令牌哈希前添加的 pepper。                                 |
 | `VANTAPIX_STORAGE_DIR`      | `.data`        | 元数据及默认本地策略所在目录。                                |
+| `VANTAPIX_STORAGE_MODE`     | 自动           | `local` 或 `netlify`。未设置时 `NETLIFY=true` 选择 `netlify`，否则 `local`。 |
+| `VANTAPIX_BLOBS_STORE`      | `vantapix`     | Netlify 模式下使用的 Netlify Blobs 存储名。                    |
+| `VANTAPIX_BLOBS_CONSISTENCY`| `strong`       | Netlify Blobs 一致性模式：`strong` 或 `eventual`。             |
 | `VANTAPIX_PUBLIC_BASE_URL`  | 请求来源       | 当站点 URL 和策略公开 URL 都未设置时，图片链接的回退来源。    |
 
 ## 数据与备份
@@ -90,6 +118,8 @@ docker run -p 3000:3000 --env-file .env -v vantapix-data:/app/.data vantapix
 ```
 
 备份时复制 `.data` 以及每个额外的策略目录；恢复时放回原处并重启进程即可。删除图片会同时移除两个文件及其元数据；删除相册会将其中的图片移动到“未分类”。
+
+Netlify 上相同的数据存在 Netlify Blobs 中：`db.json`、`uploads/<id>.<ext>`、`uploads/<id>-thumb.webp` 和 `avatars/<name>.webp`。存储按 Netlify 站点隔离，重新部署不会清空；本地 `.data` 与 Netlify Blobs 是两套独立数据。需要导出备份时可通过 Netlify Blobs API 读取。
 
 ## API
 
@@ -123,7 +153,7 @@ curl -X POST http://localhost:3000/api/images/upload \
 | `GET/POST`     | `/api/tokens`             | 列出或创建令牌                                |
 | `DELETE`       | `/api/tokens/:id`         | 吊销令牌                                      |
 | `GET`          | `/api/stats`              | 数量、字节数与配额                            |
-| `GET`          | `/api/site`               | 公开的站点名称、描述、ICP 及开发者信息        |
+| `GET`          | `/api/site`               | 公开的站点名称、描述、ICP、存储模式及开发者信息 |
 | `GET`          | `/api/options`            | 公开的上传限制与可接受格式                    |
 | `GET/PATCH`    | `/api/settings`           | 仅管理员                                      |
 | `GET/POST`     | `/api/users`              | 仅管理员                                      |
@@ -134,15 +164,20 @@ curl -X POST http://localhost:3000/api/images/upload \
 ## 安全提示
 
 - 在对外开放实例前，请修改初始密码、会话密钥和令牌 pepper。
-- 在 Node 进程前部署 HTTPS。请求为 HTTPS 时会话 Cookie 会设置 `Secure`。
+- 在 Node 进程前部署 HTTPS。请求为 HTTPS 时会话 Cookie 会设置 `Secure`；Netlify 模式通过 `x-forwarded-proto` 判断 HTTPS 并发送 HSTS。
+- Netlify 模式下如果缺少 `VANTAPIX_SESSION_SECRET` 或 `VANTAPIX_API_TOKEN_PEPPER`、仍为默认值/占位值或短于 32 个字符，或首次启动管理员密码缺失/为本地默认值/占位值/短于 8 个字符，服务会直接拒绝初始化。请在 Netlify 部署表单中填写真实值，首次登录后修改密码。
+- Netlify 模式的登录限流按 `x-nf-client-connection-ip` 计数；计数保存在单个函数实例内存中，冷启动会重置，不是全局限流器。
+- Netlify Blobs 只通过 Netlify 运行时凭据在服务端访问，控制台 API 不会暴露存储凭据或 Blobs 地址。
 - 图片直链按设计是公开的。请勿向公开实例上传私密内容。
 - 默认密码只是本地便利，不能作为生产凭据。
 - 管理员可以禁用用户或重置密码。系统始终至少保留一个启用状态的管理员。
 
 ## 限制
 
-- 仅支持本地磁盘策略；S3、OSS、COS、七牛、又拍云、SFTP 和 WebDAV 尚未实现。
-- 元数据为单个 JSON 文件，采用原子写入。适合个人或小团队实例，但不是多进程数据库。
+- 仅支持本地磁盘和 Netlify Blobs 两种模式；S3、OSS、COS、七牛、又拍云、SFTP 和 WebDAV 尚未实现。
+- Netlify 上仅提供默认的 Netlify Blobs 策略，本地目录策略及其管理界面被禁用。
+- Netlify Functions 拒绝超过 6 MB 的请求体，因此 Netlify 模式将单文件/单次上传限制在 5 MB；函数响应也受同一负载上限约束，因此原图必须限大小。
+- 元数据为单个 JSON 对象，本地磁盘采用原子写，Netlify Blobs 采用 ETag 条件写。适合个人或小团队实例，不是通用数据库；Netlify 上持续写冲突重试后可能返回 503。
 - 没有公开注册页面；账号由管理员创建。
 - 除配置的缩略图外，没有其他图片处理。
 - 当前版本不会移除 EXIF。原始字节会原样保存。

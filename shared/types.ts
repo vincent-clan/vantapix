@@ -9,7 +9,8 @@ export type ConsoleView =
   | "tokens"
   | "account"
   | "about";
-export type StorageDriver = "local";
+export type StorageDriver = "local" | "netlify";
+export type StorageMode = "local" | "netlify";
 
 export interface UserRecord {
   id: string;
@@ -164,6 +165,7 @@ export interface SiteView {
   siteName: string;
   description: string;
   icp: string;
+  storageMode: StorageMode;
   developer: {
     name: string;
     url: string;

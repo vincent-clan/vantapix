@@ -6,9 +6,10 @@ import {
   writeSession,
 } from "../../utils/auth";
 import { verifyPassword } from "../../utils/password";
+import { clientIp } from "../../utils/url";
 
 export default defineEventHandler(async (event) => {
-  const ip = getRequestIP(event, { xForwardedFor: true }) || "local";
+  const ip = clientIp(event);
   if (!loginAllowed(ip)) {
     throw createError({
       statusCode: 429,

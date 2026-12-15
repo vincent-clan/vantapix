@@ -1,16 +1,24 @@
 import { randomBytes } from "node:crypto";
 import { mkdir, rm, stat, writeFile } from "node:fs/promises";
+import type { Stats } from "node:fs";
 import { join, sep } from "node:path";
 import sharp from "sharp";
 import type { Metadata } from "sharp";
-import type { Stats } from "node:fs";
 import type { H3Event } from "h3";
 import type {
   ImageRecord,
   SettingsRecord,
   StorageStrategyRecord,
 } from "../../shared/types";
+import {
+  blobImageKey,
+  deleteBlobFile,
+  readBlobBuffer,
+  readBlobSize,
+  writeBlobFile,
+} from "./blobs";
 import { readDatabase, strategyRootPath } from "./db";
+import { isNetlifyMode } from "./runtime-mode";
 
 const ALLOWED: Record<string, true> = {
   jpeg: true,
@@ -127,12 +135,8 @@ export async function saveImage(
   const ext = EXTENSIONS[format]!;
   const filename = `${id}.${ext}`;
   const thumb = `${id}-thumb.webp`;
-  const root = strategyRootPath(options.strategy);
-  await mkdir(root, { recursive: true });
-  const originalPath = join(root, filename);
-  const thumbPath = join(root, thumb);
 
-  await writeFile(originalPath, file.data);
+  let thumbBuffer: Buffer;
   try {
     const small = await sharp(file.data, {
       limitInputPixels: MAX_INPUT_PIXELS,
@@ -147,17 +151,56 @@ export async function saveImage(
         withoutEnlargement: true,
       })
       .webp({ quality: 78 })
-      .toFile(thumbPath);
-    if (!small.width || !small.height)
+      .toBuffer({ resolveWithObject: true });
+    if (!small.info.width || !small.info.height)
       warnings.push("A thumbnail was written without dimensions.");
+    thumbBuffer = small.data;
   } catch (error) {
-    await rm(originalPath, { force: true });
-    await rm(thumbPath, { force: true });
     throw createError({
       statusCode: 415,
       statusMessage: `${file.filename}: 图片无法生成缩略图。`,
       cause: error,
     });
+  }
+
+  if (isNetlifyMode()) {
+    const originalKey = blobImageKey(options.strategy.root, filename);
+    const thumbKey = blobImageKey(options.strategy.root, thumb);
+    try {
+      await Promise.all([
+        writeBlobFile(originalKey, file.data),
+        writeBlobFile(thumbKey, thumbBuffer),
+      ]);
+    } catch (error) {
+      await Promise.all([
+        deleteBlobFile(originalKey).catch(() => undefined),
+        deleteBlobFile(thumbKey).catch(() => undefined),
+      ]);
+      throw createError({
+        statusCode: 500,
+        statusMessage: `${file.filename}: 写入 Netlify Blobs 失败。`,
+        cause: error,
+      });
+    }
+  } else {
+    const root = strategyRootPath(options.strategy);
+    await mkdir(root, { recursive: true });
+    const originalPath = join(root, filename);
+    const thumbPath = join(root, thumb);
+    try {
+      await writeFile(originalPath, file.data);
+      await writeFile(thumbPath, thumbBuffer);
+    } catch (error) {
+      await Promise.all([
+        rm(originalPath, { force: true }),
+        rm(thumbPath, { force: true }),
+      ]);
+      throw createError({
+        statusCode: 500,
+        statusMessage: `${file.filename}: 保存图片失败。`,
+        cause: error,
+      });
+    }
   }
 
   const record: ImageRecord = {
@@ -183,6 +226,13 @@ export async function removeImageFiles(
   strategy: StorageStrategyRecord | undefined,
 ): Promise<void> {
   if (!strategy) return;
+  if (isNetlifyMode()) {
+    await Promise.all([
+      deleteBlobFile(blobImageKey(strategy.root, record.filename)),
+      deleteBlobFile(blobImageKey(strategy.root, record.thumb)),
+    ]);
+    return;
+  }
   const root = strategyRootPath(strategy);
   await Promise.all([
     rm(join(root, record.filename), { force: true }),
@@ -192,11 +242,16 @@ export async function removeImageFiles(
 
 export interface ImageFile {
   name: string;
-  path: string;
-  info: Stats;
+  size: number;
+  path?: string;
+  data?: Buffer;
 }
 
-export async function resolveImageFile(event: H3Event): Promise<ImageFile> {
+export async function resolveImageFile(
+  event: H3Event,
+  options: { withBody?: boolean } = {},
+): Promise<ImageFile> {
+  const withBody = options.withBody !== false;
   const name = getRouterParam(event, "file");
   if (
     !name ||
@@ -217,6 +272,21 @@ export async function resolveImageFile(event: H3Event): Promise<ImageFile> {
     db.strategies[0];
   if (!strategy)
     throw createError({ statusCode: 404, statusMessage: "图片不存在。" });
+
+  if (isNetlifyMode()) {
+    const key = blobImageKey(strategy.root, name);
+    if (!withBody) {
+      const size = await readBlobSize(key);
+      if (size === null)
+        throw createError({ statusCode: 404, statusMessage: "图片不存在。" });
+      return { name, size };
+    }
+    const data = await readBlobBuffer(key);
+    if (!data)
+      throw createError({ statusCode: 404, statusMessage: "图片不存在。" });
+    return { name, size: data.byteLength, data };
+  }
+
   const root = strategyRootPath(strategy);
   const path = join(root, name);
   if (!path.startsWith(root + sep)) {
@@ -231,5 +301,5 @@ export async function resolveImageFile(event: H3Event): Promise<ImageFile> {
   }
   if (!info.isFile())
     throw createError({ statusCode: 404, statusMessage: "图片不存在。" });
-  return { name, path, info };
+  return { name, size: info.size, path };
 }

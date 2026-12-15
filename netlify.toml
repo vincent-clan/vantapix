@@ -1,0 +1,17 @@
+[build]
+command = "bun run build"
+publish = "dist"
+
+[build.environment]
+NODE_VERSION = "22"
+BUN_VERSION = "1.2.21"
+NITRO_PRESET = "netlify"
+
+# Deploy to Netlify clones this repository into the user's own GitHub/GitLab
+# account and asks them to fill these values in the deploy configuration step.
+[template]
+[template.environment]
+VANTAPIX_ADMIN_USERNAME = "Initial administrator username (default: admin)"
+VANTAPIX_ADMIN_PASSWORD = "Initial administrator password, at least 8 characters"
+VANTAPIX_SESSION_SECRET = "Session cookie signing secret, at least 32 random characters (e.g. openssl rand -hex 32)"
+VANTAPIX_API_TOKEN_PEPPER = "API token pepper, at least 32 random characters, different from the session secret"

@@ -1,6 +1,7 @@
 import type { ImageView } from "../../../shared/types";
 import { canManage } from "../../utils/access";
 import { publicImage } from "../../utils/storage";
+import { requestOrigin } from "../../utils/url";
 
 export default defineEventHandler(async (event) => {
   const { user } = await requireAuth(event);
@@ -61,7 +62,7 @@ export default defineEventHandler(async (event) => {
     ...publicImage(
       updated,
       strategy,
-      getRequestURL(event).origin,
+      requestOrigin(event),
       db.settings.siteUrl,
     ),
     ownerName:

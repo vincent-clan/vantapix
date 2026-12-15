@@ -9,6 +9,8 @@ A self-hosted image host built on Nuxt 4. The root URL is the login page; every 
 
 Developer: [Vincent-the-gamer](https://github.com/Vincent-the-gamer)
 
+[![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/vincent-clan/vantapix)
+
 ## What works
 
 - Login with a username and password. A default administrator is seeded on the first boot from `.env`.
@@ -20,14 +22,15 @@ Developer: [Vincent-the-gamer](https://github.com/Vincent-the-gamer)
 - Albums, name search, bulk copy, bulk move, bulk delete.
 - Direct URL, Markdown, HTML and BBCode copies, plus a thumbnail URL.
 - Bearer API tokens per user; tokens are shown once and stored as SHA-256 hashes.
-- Multiple local storage strategies with independent directories and optional public base URLs.
-- Local JSON metadata; no database service. One Node process.
+- Two storage modes: local disk (multiple directory strategies with optional public base URLs) and Netlify Blobs (one default site-scoped store).
+- Local JSON metadata; no database service. On Netlify the same `db.json` lives in Netlify Blobs with conditional writes.
 - Developer information in the login page, console sidebar and About panel.
 
 ## Requirements
 
 - Bun or Node.js 22+.
-- A writable data directory (defaults to `.data`).
+- Local mode: a writable data directory (defaults to `.data`).
+- Netlify mode: no writable disk is needed; Netlify Blobs is used automatically.
 
 ## Run locally
 
@@ -54,6 +57,26 @@ docker build -t vantapix .
 docker run -p 3000:3000 --env-file .env -v vantapix-data:/app/.data vantapix
 ```
 
+## Deploy to Netlify
+
+Click the **Deploy to Netlify** button above. The `repository=` parameter only names the template source: Netlify connects to your GitHub/GitLab account, **clones the repository into your own account**, and then shows a deploy configuration step where you fill in the required variables declared under `[template.environment]` in `netlify.toml`. Nothing is deployed from the upstream repository directly. If you prefer to use an existing fork, replace the `repository=` value with your fork's URL.
+
+Fill these values in the Netlify configuration form (or set them under **Site configuration → Environment variables** and redeploy):
+
+- `VANTAPIX_ADMIN_USERNAME` — initial administrator username (default `admin`).
+- `VANTAPIX_ADMIN_PASSWORD` — initial administrator password, at least 8 characters. The local default `vantapix-demo` is rejected in Netlify mode.
+- `VANTAPIX_SESSION_SECRET` and `VANTAPIX_API_TOKEN_PEPPER` — two independent random strings, at least 32 characters each (for example with `openssl rand -hex 32`).
+
+Netlify then builds your cloned repository with `bun run build` using the `netlify` Nitro preset (see `netlify.toml`) and deploys the serverless function and static assets.
+
+How Netlify mode works:
+
+- `NETLIFY=true` selects `VANTAPIX_STORAGE_MODE=netlify` automatically. Everything lives in the site's Netlify Blobs store: `db.json`, originals and thumbnails under `uploads/`, and avatars under `avatars/`.
+- Netlify mode uses the single default `Netlify Blobs` storage strategy. Creating, editing and deleting local storage strategies is disabled in the console and API.
+- Netlify Functions limit synchronous request bodies to 6 MB. Netlify mode defaults uploads to 5 MB per file and per request, with at most 10 files per upload, and the settings API refuses larger values.
+- Metadata writes use Netlify Blobs conditional writes (ETag compare-and-swap) with retries, so concurrent function instances do not silently overwrite each other.
+- Production and deploy previews share the same site-scoped Blobs store. Set `VANTAPIX_BLOBS_STORE` to a different store name if you want isolated data.
+
 ## First boot
 
 If `db.json` has no users, the server creates one administrator:
@@ -66,6 +89,8 @@ The initial password is hashed with scrypt. Changing `.env` later does not rewri
 
 The default local strategy is `本地磁盘`, with its root at `.data/uploads`. It can be edited, or extra local directories can be added under “存储策略”. A user without a strategy uses the current default strategy.
 
+In Netlify mode the default strategy is `Netlify Blobs` with the `uploads` prefix. It is created automatically on the first request; no filesystem directory is used.
+
 ## Environment
 
 | Variable                    | Default           | Purpose                                                                                     |
@@ -75,6 +100,9 @@ The default local strategy is `本地磁盘`, with its root at `.data/uploads`. 
 | `VANTAPIX_SESSION_SECRET`   | dev-only fallback | HMAC key for the session cookie. Use 64 random characters.                                  |
 | `VANTAPIX_API_TOKEN_PEPPER` | dev-only fallback | Pepper added before token hashes are stored.                                                |
 | `VANTAPIX_STORAGE_DIR`      | `.data`           | Metadata and the default local strategy.                                                    |
+| `VANTAPIX_STORAGE_MODE`     | auto              | `local` or `netlify`. When unset, `NETLIFY=true` selects `netlify`; otherwise `local`.        |
+| `VANTAPIX_BLOBS_STORE`      | `vantapix`        | Netlify Blobs store name used in Netlify mode.                                               |
+| `VANTAPIX_BLOBS_CONSISTENCY`| `strong`          | Netlify Blobs consistency mode: `strong` or `eventual`.                                      |
 | `VANTAPIX_PUBLIC_BASE_URL`  | request origin    | Fallback origin for image links when neither the site URL nor a strategy public URL is set. |
 
 ## Data and backup
@@ -90,6 +118,8 @@ The default local strategy is `本地磁盘`, with its root at `.data/uploads`. 
 ```
 
 Back up by copying `.data` and every additional strategy directory. Restore by putting them back and restarting the process. Deleting an image removes both files and its metadata; deleting an album moves its images to “未分类”.
+
+On Netlify the same data lives in Netlify Blobs instead: `db.json`, `uploads/<id>.<ext>`, `uploads/<id>-thumb.webp` and `avatars/<name>.webp`. The store is scoped to the Netlify site and survives deploys; local `.data` and Netlify Blobs are separate stores. Use the Netlify Blobs API if you need to export a backup.
 
 ## API
 
@@ -123,7 +153,7 @@ The response contains `url`, `thumbUrl`, `width`, `height`, `size`, `mime`, `alb
 | `GET/POST`     | `/api/tokens`             | List or create a token                                 |
 | `DELETE`       | `/api/tokens/:id`         | Revoke                                                 |
 | `GET`          | `/api/stats`              | Counts, bytes and quota                                |
-| `GET`          | `/api/site`               | Public site name, description, ICP and developer       |
+| `GET`          | `/api/site`               | Public site name, description, ICP, storage mode and developer |
 | `GET`          | `/api/options`            | Public upload limits and accepted formats              |
 | `GET/PATCH`    | `/api/settings`           | Administrator only                                     |
 | `GET/POST`     | `/api/users`              | Administrator only                                     |
@@ -134,15 +164,20 @@ The response contains `url`, `thumbUrl`, `width`, `height`, `size`, `mime`, `alb
 ## Security notes
 
 - Change the initial password, session secret and token pepper before exposing the instance.
-- Put HTTPS in front of the Node process. The session cookie sets `Secure` when the request is HTTPS.
+- Put HTTPS in front of the Node process. The session cookie sets `Secure` when the request is HTTPS; Netlify mode detects HTTPS from `x-forwarded-proto` and adds HSTS.
+- Netlify mode fails closed on startup if `VANTAPIX_SESSION_SECRET` or `VANTAPIX_API_TOKEN_PEPPER` is missing, a default/placeholder, or shorter than 32 characters, or if the first-boot admin password is missing, the local default/placeholder, or shorter than 8 characters. Fill real values in the Netlify deploy form and change the password after the first login.
+- Login throttling in Netlify mode keys on `x-nf-client-connection-ip`; the counter is in memory per function instance and resets on cold starts, so it is not a global rate limiter.
+- Netlify Blobs is only accessed server-side through Netlify's runtime credentials; the console API never exposes store credentials or blob URLs.
 - Direct image URLs are public by design. Do not upload private material to a public instance.
 - The default password is a local convenience, not a production credential.
 - An administrator can disable users or reset passwords. At least one active administrator is always kept.
 
 ## Limitations
 
-- Local disk strategies only; S3, OSS, COS, Qiniu, Upyun, SFTP and WebDAV are not implemented.
-- Metadata is a single JSON file, written atomically. It is fine for a personal or small-team instance; it is not a multi-process database.
+- Local disk and Netlify Blobs modes only; S3, OSS, COS, Qiniu, Upyun, SFTP and WebDAV are not implemented.
+- On Netlify only the default Netlify Blobs strategy is available; local directory strategies and their management UI are disabled.
+- Netlify Functions reject request bodies over 6 MB, so Netlify mode caps uploads at 5 MB per file/batch. Responses are also bounded by the function payload limit, which is why originals are capped.
+- Metadata is a single JSON object, written atomically on disk and with ETag conditional writes on Netlify Blobs. It is fine for a personal or small-team instance; it is not a general-purpose database, and sustained write contention on Netlify returns a 503 after retries.
 - No public registration page; administrators create accounts.
 - No image transformations beyond the configured thumbnail.
 - No EXIF stripping in this version. The original bytes are stored unchanged.
