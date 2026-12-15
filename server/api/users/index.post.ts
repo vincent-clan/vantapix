@@ -62,6 +62,7 @@ export default defineEventHandler(async (event): Promise<UserView> => {
       id: randomBytes(9).toString("base64url"),
       username,
       displayName: displayName || username,
+      avatar: null,
       passwordHash,
       role,
       active,

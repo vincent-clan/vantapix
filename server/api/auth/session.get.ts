@@ -1,5 +1,6 @@
 import { readDatabase } from "../../utils/db";
 import { getSessionUser, usingDefaultPassword } from "../../utils/auth";
+import { avatarUrl } from "../../utils/avatar";
 import type { SessionView } from "../../../shared/types";
 
 export default defineEventHandler(async (event): Promise<SessionView> => {
@@ -12,6 +13,7 @@ export default defineEventHandler(async (event): Promise<SessionView> => {
           id: user.id,
           username: user.username,
           displayName: user.displayName,
+          avatarUrl: avatarUrl(user.avatar),
           role: user.role,
           quotaBytes: user.quotaBytes,
           storageId: user.storageId,

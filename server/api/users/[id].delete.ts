@@ -1,3 +1,5 @@
+import { removeAvatarFile } from "../../utils/avatar";
+
 export default defineEventHandler(async (event) => {
   const { user: actor } = await requireAdmin(event);
   const id = getRouterParam(event, "id");
@@ -9,7 +11,7 @@ export default defineEventHandler(async (event) => {
       statusMessage: "不能删除当前登录的用户。",
     });
 
-  await mutateDatabase((db) => {
+  const avatar = await mutateDatabase((db) => {
     const user = db.users.find((item) => item.id === id);
     if (!user)
       throw createError({ statusCode: 404, statusMessage: "用户不存在。" });
@@ -35,6 +37,8 @@ export default defineEventHandler(async (event) => {
     }
     const index = db.users.findIndex((item) => item.id === id);
     db.users.splice(index, 1);
+    return user.avatar;
   });
+  await removeAvatarFile(avatar);
   return { ok: true };
 });

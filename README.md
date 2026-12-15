@@ -13,6 +13,7 @@ Developer: [Vincent-the-gamer](https://github.com/Vincent-the-gamer)
 
 - Login with a username and password. A default administrator is seeded on the first boot from `.env`.
 - Multiple users: roles, enable/disable, per-user storage quota, and a storage strategy per user.
+- Avatars and editable profiles: each user can upload an avatar and change their own username and display name; administrators can rename any user.
 - Dashboard, images, albums, users, storage strategies, system settings and an account page.
 - Drag, paste, or pick images; the accepted formats, per-file limit, batch limit and file count come from system settings.
 - JPEG, PNG, WebP, GIF and AVIF input; Sharp writes a WebP thumbnail at the configured width.
@@ -81,6 +82,7 @@ The default local strategy is `本地磁盘`, with its root at `.data/uploads`. 
 ```text
 .data/
   db.json                  users, settings, strategies, albums, image metadata, token hashes
+  avatars/                 uploaded user avatars (WebP)
   uploads/                 default local strategy
     <id>.<ext>             original
     <id>-thumb.webp        thumbnail
@@ -108,6 +110,8 @@ The response contains `url`, `thumbUrl`, `width`, `height`, `size`, `mime`, `alb
 | `POST`         | `/api/auth/logout`        | Clear the session                                      |
 | `GET`          | `/api/auth/session`       | Current user and site name                             |
 | `POST`         | `/api/auth/password`      | Body `{ current, next }`                               |
+| `PATCH`        | `/api/auth/profile`       | Body `{ username, displayName }` for your own account  |
+| `POST/DELETE`  | `/api/auth/avatar`        | Upload or remove your own avatar (max 5 MB)            |
 | `GET`          | `/api/images`             | List with `page`, `limit`, `search`, `album`, `order`  |
 | `POST`         | `/api/images/upload`      | Multipart upload; session cookie or Bearer token       |
 | `PATCH`        | `/api/images/:id`         | Rename or set `albumId`                                |

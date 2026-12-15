@@ -177,6 +177,10 @@ function normalizeDatabase(raw: Partial<Database> | null): Database {
           id: item.id,
           username: item.username.toLowerCase(),
           displayName: item.displayName || item.username,
+          avatar:
+            typeof item.avatar === "string" && item.avatar.trim()
+              ? item.avatar.trim()
+              : null,
           passwordHash: item.passwordHash,
           role: item.role === "admin" ? "admin" : "user",
           active: item.active !== false,
@@ -283,6 +287,7 @@ async function seedAdmin(database: Database): Promise<boolean> {
     id: randomBytes(9).toString("base64url"),
     username,
     displayName: "管理员",
+    avatar: null,
     passwordHash: await hashPassword(password),
     role: "admin",
     active: true,

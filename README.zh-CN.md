@@ -13,6 +13,7 @@
 
 - 使用用户名和密码登录。首次启动时根据 `.env` 初始化一个默认管理员。
 - 多用户：角色、启用/禁用、每个用户的存储配额，以及每个用户的存储策略。
+- 头像与资料：每个用户都可以上传头像、修改自己的用户名和显示名称；管理员也可以修改任意用户的用户名。
 - 仪表盘、图片、相册、用户、存储策略、系统设置和账户页面。
 - 支持拖拽、粘贴或选择图片；可接受的格式、单文件上限、批量上限和文件数量均来自系统设置。
 - 支持 JPEG、PNG、WebP、GIF 和 AVIF 输入；Sharp 按配置宽度生成 WebP 缩略图。
@@ -81,6 +82,7 @@ docker run -p 3000:3000 --env-file .env -v vantapix-data:/app/.data vantapix
 ```text
 .data/
   db.json                  用户、设置、策略、相册、图片元数据、令牌哈希
+  avatars/                 上传的用户头像（WebP）
   uploads/                 默认本地策略
     <id>.<ext>             原图
     <id>-thumb.webp        缩略图
@@ -108,6 +110,8 @@ curl -X POST http://localhost:3000/api/images/upload \
 | `POST`         | `/api/auth/logout`        | 清除会话                                      |
 | `GET`          | `/api/auth/session`       | 当前用户及站点名称                            |
 | `POST`         | `/api/auth/password`      | 请求体 `{ current, next }`                    |
+| `PATCH`        | `/api/auth/profile`       | 修改自己的用户名和显示名称                    |
+| `POST/DELETE`  | `/api/auth/avatar`        | 上传或移除自己的头像（最大 5 MB）             |
 | `GET`          | `/api/images`             | 列表，支持 `page`、`limit`、`search`、`album`、`order` |
 | `POST`         | `/api/images/upload`      | 多部分上传；会话 Cookie 或 Bearer 令牌        |
 | `PATCH`        | `/api/images/:id`         | 重命名或设置 `albumId`                        |

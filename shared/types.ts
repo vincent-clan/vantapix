@@ -15,6 +15,7 @@ export interface UserRecord {
   id: string;
   username: string;
   displayName: string;
+  avatar: string | null;
   passwordHash: string;
   role: UserRole;
   active: boolean;
@@ -111,6 +112,7 @@ export interface UserView {
   id: string;
   username: string;
   displayName: string;
+  avatarUrl: string | null;
   role: UserRole;
   active: boolean;
   quotaBytes: number | null;
@@ -126,6 +128,7 @@ export interface SessionUser {
   id: string;
   username: string;
   displayName: string;
+  avatarUrl: string | null;
   role: UserRole;
   quotaBytes: number | null;
   storageId: string | null;

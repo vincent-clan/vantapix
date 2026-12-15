@@ -1,4 +1,5 @@
 import type { Database, ImageRecord, UserRecord } from "../../shared/types";
+import { avatarUrl } from "./avatar";
 
 export function canManage(user: UserRecord, ownerId: string): boolean {
   return user.role === "admin" || user.id === ownerId;
@@ -37,6 +38,7 @@ export function userView(
     id: user.id,
     username: user.username,
     displayName: user.displayName,
+    avatarUrl: avatarUrl(user.avatar),
     role: user.role,
     active: user.active,
     quotaBytes: user.quotaBytes,
