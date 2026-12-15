@@ -1,18 +1,20 @@
-FROM node:22-bookworm-slim AS build
-WORKDIR /app
-ENV NPM_CONFIG_UPDATE_NOTIFIER=false
-COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
-COPY . .
-RUN npm run build
+# syntax=docker/dockerfile:1
 
-FROM node:22-bookworm-slim
+FROM oven/bun:1.2.21-slim AS build
 WORKDIR /app
-ENV NODE_ENV=production
-ENV NITRO_HOST=0.0.0.0
-ENV NITRO_PORT=3000
+ENV NUXT_TELEMETRY_DISABLED=1
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile --ignore-scripts
+COPY . .
+RUN bun run postinstall \
+    && bun run build
+
+FROM node:22-bookworm-slim AS runtime
+WORKDIR /app
+ENV NODE_ENV=production \
+    NITRO_HOST=0.0.0.0 \
+    NITRO_PORT=3000
 COPY --from=build /app/.output ./.output
-COPY --from=build /app/package.json ./
 RUN mkdir -p /app/.data
 VOLUME ["/app/.data"]
 EXPOSE 3000
