@@ -10,7 +10,7 @@ export default defineEventHandler(async (event): Promise<SettingsView> => {
   if (!body)
     throw createError({
       statusCode: 400,
-      statusMessage: "Send a JSON object.",
+      statusMessage: eventT(event, "Send a JSON object."),
     });
 
   const updated = await mutateDatabase((db) => {
@@ -19,7 +19,7 @@ export default defineEventHandler(async (event): Promise<SettingsView> => {
       if (!value)
         throw createError({
           statusCode: 400,
-          statusMessage: "站点名称不能为空。",
+          statusMessage: eventT(event, "站点名称不能为空。"),
         });
       db.settings.siteName = value;
     }
@@ -28,7 +28,7 @@ export default defineEventHandler(async (event): Promise<SettingsView> => {
       if (value && !/^https?:\/\//i.test(value))
         throw createError({
           statusCode: 400,
-          statusMessage: "站点地址必须以 http(s):// 开头。",
+          statusMessage: eventT(event, "站点地址必须以 http(s):// 开头。"),
         });
       db.settings.siteUrl = value.replace(/\/+$/, "");
     }
@@ -77,7 +77,7 @@ export default defineEventHandler(async (event): Promise<SettingsView> => {
       if (!Number.isFinite(value) || value < 1 || value > 100)
         throw createError({
           statusCode: 400,
-          statusMessage: "单次文件数需在 1 到 100 之间。",
+          statusMessage: eventT(event, "单次文件数需在 1 到 100 之间。"),
         });
       db.settings.maxFilesPerUpload = value;
     }
@@ -86,7 +86,7 @@ export default defineEventHandler(async (event): Promise<SettingsView> => {
       if (!Number.isFinite(value) || value < 160 || value > 1600)
         throw createError({
           statusCode: 400,
-          statusMessage: "缩略图宽度需在 160 到 1600 之间。",
+          statusMessage: eventT(event, "缩略图宽度需在 160 到 1600 之间。"),
         });
       db.settings.thumbnailWidth = value;
     }
@@ -100,7 +100,7 @@ export default defineEventHandler(async (event): Promise<SettingsView> => {
       if (!values.length)
         throw createError({
           statusCode: 400,
-          statusMessage: "至少允许一种图片格式。",
+          statusMessage: eventT(event, "至少允许一种图片格式。"),
         });
       db.settings.allowedFormats = [...new Set(values)];
     }
@@ -110,7 +110,7 @@ export default defineEventHandler(async (event): Promise<SettingsView> => {
       if (!db.strategies.some((strategy) => strategy.id === storageId))
         throw createError({
           statusCode: 400,
-          statusMessage: "默认存储策略不存在。",
+          statusMessage: eventT(event, "默认存储策略不存在。"),
         });
       db.settings.storageId = storageId;
     }

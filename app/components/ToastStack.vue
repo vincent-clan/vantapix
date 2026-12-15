@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ToastItem } from "~~/shared/types";
 
+const { t } = useI18n();
 defineProps<{ items: ToastItem[] }>();
 defineEmits<{ dismiss: [id: number] }>();
 </script>
@@ -17,7 +18,7 @@ defineEmits<{ dismiss: [id: number] }>();
       <span>{{ toast.text }}</span>
       <button
         type="button"
-        aria-label="关闭提示"
+        :aria-label="t('关闭提示')"
         @click="$emit('dismiss', toast.id)"
       >
         ×

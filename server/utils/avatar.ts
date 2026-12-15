@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { translate, type Locale } from "~~/shared/i18n";
 import { mkdir, rm, stat, writeFile } from "node:fs/promises";
 import type { Stats } from "node:fs";
 import { join, sep } from "node:path";
@@ -25,7 +26,10 @@ export function avatarUrl(filename: string | null | undefined): string | null {
   return filename ? `/a/${filename}` : null;
 }
 
-export async function saveAvatar(data: Buffer): Promise<string> {
+export async function saveAvatar(
+  data: Buffer,
+  locale: Locale = "en",
+): Promise<string> {
   let metadata: Metadata;
   try {
     metadata = await sharp(data, {
@@ -36,7 +40,7 @@ export async function saveAvatar(data: Buffer): Promise<string> {
   } catch {
     throw createError({
       statusCode: 415,
-      statusMessage: "无法读取这张图片。",
+      statusMessage: translate(locale, "无法读取这张图片。"),
     });
   }
   if (
@@ -47,7 +51,10 @@ export async function saveAvatar(data: Buffer): Promise<string> {
   ) {
     throw createError({
       statusCode: 415,
-      statusMessage: "头像只支持 JPEG、PNG、WebP、GIF 或 AVIF 图片。",
+      statusMessage: translate(
+        locale,
+        "头像只支持 JPEG、PNG、WebP、GIF 或 AVIF 图片。",
+      ),
     });
   }
 
@@ -69,7 +76,7 @@ export async function saveAvatar(data: Buffer): Promise<string> {
   } catch (error) {
     throw createError({
       statusCode: 415,
-      statusMessage: "头像处理失败。",
+      statusMessage: translate(locale, "头像处理失败。"),
       cause: error,
     });
   }
@@ -82,7 +89,7 @@ export async function saveAvatar(data: Buffer): Promise<string> {
       await deleteBlobFile(key).catch(() => undefined);
       throw createError({
         statusCode: 500,
-        statusMessage: "头像写入 Netlify Blobs 失败。",
+        statusMessage: translate(locale, "头像写入 Netlify Blobs 失败。"),
         cause: error,
       });
     }
@@ -97,7 +104,7 @@ export async function saveAvatar(data: Buffer): Promise<string> {
     await rm(target, { force: true });
     throw createError({
       statusCode: 500,
-      statusMessage: "头像保存失败。",
+      statusMessage: translate(locale, "头像保存失败。"),
       cause: error,
     });
   }
@@ -129,7 +136,10 @@ export async function resolveAvatarFile(
   const withBody = options.withBody !== false;
   const name = getRouterParam(event, "file");
   if (!name || !AVATAR_FILE.test(name)) {
-    throw createError({ statusCode: 404, statusMessage: "头像不存在。" });
+    throw createError({
+      statusCode: 404,
+      statusMessage: eventT(event, "头像不存在。"),
+    });
   }
 
   if (isNetlifyMode()) {
@@ -137,26 +147,41 @@ export async function resolveAvatarFile(
     if (!withBody) {
       const size = await readBlobSize(key);
       if (size === null)
-        throw createError({ statusCode: 404, statusMessage: "头像不存在。" });
+        throw createError({
+      statusCode: 404,
+      statusMessage: eventT(event, "头像不存在。"),
+    });
       return { name, size };
     }
     const data = await readBlobBuffer(key);
     if (!data)
-      throw createError({ statusCode: 404, statusMessage: "头像不存在。" });
+      throw createError({
+      statusCode: 404,
+      statusMessage: eventT(event, "头像不存在。"),
+    });
     return { name, size: data.byteLength, data };
   }
 
   const path = join(avatarsDir, name);
   if (!path.startsWith(avatarsDir + sep)) {
-    throw createError({ statusCode: 404, statusMessage: "头像不存在。" });
+    throw createError({
+      statusCode: 404,
+      statusMessage: eventT(event, "头像不存在。"),
+    });
   }
   let info: Stats;
   try {
     info = await stat(path);
   } catch {
-    throw createError({ statusCode: 404, statusMessage: "头像不存在。" });
+    throw createError({
+      statusCode: 404,
+      statusMessage: eventT(event, "头像不存在。"),
+    });
   }
   if (!info.isFile())
-    throw createError({ statusCode: 404, statusMessage: "头像不存在。" });
+    throw createError({
+      statusCode: 404,
+      statusMessage: eventT(event, "头像不存在。"),
+    });
   return { name, size: info.size, path };
 }

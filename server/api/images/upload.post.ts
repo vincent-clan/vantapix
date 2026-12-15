@@ -20,11 +20,11 @@ export default defineEventHandler(async (event) => {
   if (albumId) {
     const album = db.albums.find((item) => item.id === albumId);
     if (!album)
-      throw createError({ statusCode: 400, statusMessage: "相册不存在。" });
+      throw createError({ statusCode: 400, statusMessage: eventT(event, "相册不存在。") });
     if (user.role !== "admin" && album.userId !== user.id) {
       throw createError({
         statusCode: 403,
-        statusMessage: "这个相册不属于当前用户。",
+        statusMessage: eventT(event, "这个相册不属于当前用户。"),
       });
     }
   }
@@ -38,7 +38,7 @@ export default defineEventHandler(async (event) => {
   if (!strategy)
     throw createError({
       statusCode: 500,
-      statusMessage: "没有可用的存储策略。",
+      statusMessage: eventT(event, "没有可用的存储策略。"),
     });
 
   const incomingBytes = form.files.reduce(
@@ -52,7 +52,14 @@ export default defineEventHandler(async (event) => {
     if (currentBytes + incomingBytes > user.quotaBytes) {
       throw createError({
         statusCode: 413,
-        statusMessage: `存储配额不足：已用 ${(currentBytes / 1024 / 1024).toFixed(1)} MB，上限 ${(user.quotaBytes / 1024 / 1024).toFixed(1)} MB。`,
+        statusMessage: eventT(
+          event,
+          "存储配额不足：已用 {used} MB，上限 {limit} MB。",
+          {
+            used: (currentBytes / 1024 / 1024).toFixed(1),
+            limit: (user.quotaBytes / 1024 / 1024).toFixed(1),
+          },
+        ),
       });
     }
   }
@@ -62,11 +69,19 @@ export default defineEventHandler(async (event) => {
   for (const file of form.files) {
     try {
       saved.push(
-        await saveImage(file, { albumId, userId: user.id, strategy, settings }),
+        await saveImage(file, {
+          albumId,
+          userId: user.id,
+          strategy,
+          settings,
+          locale: eventLocale(event),
+        }),
       );
     } catch (error: unknown) {
       errors.push(
-        error instanceof Error ? error.message : `${file.filename}: 上传失败。`,
+        error instanceof Error
+          ? error.message
+          : eventT(event, "{file}: 上传失败。", { file: file.filename }),
       );
     }
   }
@@ -74,7 +89,7 @@ export default defineEventHandler(async (event) => {
   if (saved.length === 0) {
     throw createError({
       statusCode: 415,
-      statusMessage: errors[0] || "没有图片被保存。",
+      statusMessage: errors[0] || eventT(event, "没有图片被保存。"),
       data: { errors },
     });
   }

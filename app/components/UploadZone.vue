@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const { t } = useI18n();
 const props = withDefaults(
   defineProps<{
     busy?: boolean;
@@ -13,7 +14,7 @@ const props = withDefaults(
   {
     busy: false,
     progress: 0,
-    albumName: "全部图片",
+    albumName: "",
     count: 0,
     maxFileBytes: 25 * 1024 * 1024,
     maxBatchBytes: 100 * 1024 * 1024,
@@ -57,7 +58,7 @@ function onDrop(event: DragEvent) {
     :class="{ 'is-drag': dragging, 'is-busy': busy }"
     role="button"
     tabindex="0"
-    aria-label="选择或拖入图片上传"
+    :aria-label="t('选择或拖入图片上传')"
     @click="openPicker"
     @keydown.enter.prevent="openPicker"
     @keydown.space.prevent="openPicker"
@@ -81,19 +82,23 @@ function onDrop(event: DragEvent) {
         />
       </svg>
     </span>
-    <strong>{{ busy ? "正在写入磁盘…" : "拖入图片，或点击选择" }}</strong>
-    <span>粘贴截图也可以。上传后自动生成缩略图与直链。</span>
-    <code
-      >{{ albumName }} · 单张 {{ formatBytes(maxFileBytes) }} · 单次
-      {{ formatBytes(maxBatchBytes) }} · 最多 {{ maxFilesPerUpload }} 张</code
-    >
+    <strong>{{ busy ? t("正在写入磁盘…") : t("拖入图片，或点击选择") }}</strong>
+    <span>{{ t("粘贴截图也可以。上传后自动生成缩略图与直链。") }}</span>
+    <code>{{
+      t("{album} · 单张 {single} · 单次 {batch} · 最多 {max} 张", {
+        album: albumName || t("全部图片"),
+        single: formatBytes(maxFileBytes),
+        batch: formatBytes(maxBatchBytes),
+        max: maxFilesPerUpload,
+      })
+    }}</code>
 
     <div v-if="busy" class="upload-progress" aria-live="polite">
       <div class="upload-progress__line">
         <i :style="{ '--p': `${progress}%` }" />
       </div>
       <div class="upload-progress__meta">
-        <span>{{ count }} 个文件</span>
+        <span>{{ t("{count} 个文件", { count }) }}</span>
         <span>{{ progress }}%</span>
       </div>
     </div>

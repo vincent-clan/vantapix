@@ -1,17 +1,18 @@
 import { mkdir } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
+import type { H3Event } from "h3";
 import type { StorageStrategyView } from "../../../shared/types";
 import { strategyRootPath } from "../../utils/db";
 import { isNetlifyMode } from "../../utils/runtime-mode";
 
-function normalizePublicBase(value: unknown): string | null {
+function normalizePublicBase(event: H3Event, value: unknown): string | null {
   const base =
     typeof value === "string" ? value.trim().replace(/\/+$/, "") : "";
   if (!base) return null;
   if (!/^https?:\/\//i.test(base) && !base.startsWith("/")) {
     throw createError({
       statusCode: 400,
-      statusMessage: "公开地址必须以 http(s):// 或 / 开头。",
+      statusMessage: eventT(event, "公开地址必须以 http(s):// 或 / 开头。"),
     });
   }
   return base;
@@ -23,7 +24,7 @@ export default defineEventHandler(
     if (isNetlifyMode()) {
       throw createError({
         statusCode: 400,
-        statusMessage: "Netlify 模式使用默认 Netlify Blobs 存储，不能新增存储策略。",
+        statusMessage: eventT(event, "Netlify 模式使用默认 Netlify Blobs 存储，不能新增存储策略。"),
       });
     }
     const body = await readBody<Record<string, unknown>>(event).catch(
@@ -36,14 +37,14 @@ export default defineEventHandler(
     if (!name)
       throw createError({
         statusCode: 400,
-        statusMessage: "策略需要一个名字。",
+        statusMessage: eventT(event, "策略需要一个名字。"),
       });
     if (!root)
       throw createError({
         statusCode: 400,
-        statusMessage: "策略需要一个本地目录。",
+        statusMessage: eventT(event, "策略需要一个本地目录。"),
       });
-    const publicBase = normalizePublicBase(body?.publicBase);
+    const publicBase = normalizePublicBase(event, body?.publicBase);
     const strategy = {
       id: randomBytes(9).toString("base64url"),
       name,
@@ -58,7 +59,7 @@ export default defineEventHandler(
     } catch {
       throw createError({
         statusCode: 400,
-        statusMessage: "无法创建这个存储目录，检查路径权限。",
+        statusMessage: eventT(event, "无法创建这个存储目录，检查路径权限。"),
       });
     }
 
@@ -70,7 +71,7 @@ export default defineEventHandler(
       ) {
         throw createError({
           statusCode: 409,
-          statusMessage: "同名存储策略已经存在。",
+          statusMessage: eventT(event, "同名存储策略已经存在。"),
         });
       }
       db.strategies.push(strategy);

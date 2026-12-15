@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
   if (!loginAllowed(ip)) {
     throw createError({
       statusCode: 429,
-      statusMessage: "尝试次数过多，十分钟后再试。",
+      statusMessage: eventT(event, "尝试次数过多，十分钟后再试。"),
     });
   }
 
@@ -35,7 +35,7 @@ export default defineEventHandler(async (event) => {
   );
   if (!valid || !user) {
     recordLoginFailure(ip);
-    throw createError({ statusCode: 401, statusMessage: "账号或密码不正确。" });
+    throw createError({ statusCode: 401, statusMessage: eventT(event, "账号或密码不正确。") });
   }
 
   clearLoginFailures(ip);

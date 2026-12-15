@@ -6,22 +6,22 @@ export default defineEventHandler(async (event): Promise<UserView> => {
   await requireAdmin(event);
   const id = getRouterParam(event, "id");
   if (!id)
-    throw createError({ statusCode: 400, statusMessage: "缺少用户 id。" });
+    throw createError({ statusCode: 400, statusMessage: eventT(event, "缺少用户 id。") });
   const body = await readBody<Record<string, unknown>>(event).catch(() => null);
   if (!body)
     throw createError({
       statusCode: 400,
-      statusMessage: "Send a JSON object.",
+      statusMessage: eventT(event, "Send a JSON object."),
     });
 
   const password = typeof body.password === "string" ? body.password : "";
   if (password && password.length < 8)
     throw createError({
       statusCode: 400,
-      statusMessage: "密码至少 8 个字符。",
+      statusMessage: eventT(event, "密码至少 8 个字符。"),
     });
   if (password.length > 200)
-    throw createError({ statusCode: 400, statusMessage: "密码太长。" });
+    throw createError({ statusCode: 400, statusMessage: eventT(event, "密码太长。") });
   const passwordHash = password ? await hashPassword(password) : null;
   const role: UserRole | undefined =
     body.role === "admin" || body.role === "user" ? body.role : undefined;
@@ -52,14 +52,14 @@ export default defineEventHandler(async (event): Promise<UserView> => {
   ) {
     throw createError({
       statusCode: 400,
-      statusMessage: "用户名需为 3–32 位小写字母、数字、下划线、点或短横线。",
+      statusMessage: eventT(event, "用户名需为 3–32 位小写字母、数字、下划线、点或短横线。"),
     });
   }
 
   if (quotaBytes !== undefined && quotaBytes !== null && quotaBytes < 1) {
     throw createError({
       statusCode: 400,
-      statusMessage: "配额至少 1 字节，留空表示不限。",
+      statusMessage: eventT(event, "配额至少 1 字节，留空表示不限。"),
     });
   }
 
@@ -71,7 +71,7 @@ export default defineEventHandler(async (event): Promise<UserView> => {
       storageId &&
       !db.strategies.some((strategy) => strategy.id === storageId)
     ) {
-      throw createError({ statusCode: 400, statusMessage: "存储策略不存在。" });
+      throw createError({ statusCode: 400, statusMessage: eventT(event, "存储策略不存在。") });
     }
     if (
       user.role === "admin" &&
@@ -81,7 +81,7 @@ export default defineEventHandler(async (event): Promise<UserView> => {
     ) {
       throw createError({
         statusCode: 400,
-        statusMessage: "至少要保留一个启用的管理员。",
+        statusMessage: eventT(event, "至少要保留一个启用的管理员。"),
       });
     }
     const oldUsername = user.username;
@@ -91,7 +91,7 @@ export default defineEventHandler(async (event): Promise<UserView> => {
           (item) => item.id !== user.id && item.username === username,
         )
       ) {
-        throw createError({ statusCode: 409, statusMessage: "用户名已经存在。" });
+        throw createError({ statusCode: 409, statusMessage: eventT(event, "用户名已经存在。") });
       }
       user.username = username;
     }
@@ -111,7 +111,7 @@ export default defineEventHandler(async (event): Promise<UserView> => {
     return user;
   });
   if (!updated)
-    throw createError({ statusCode: 404, statusMessage: "用户不存在。" });
+    throw createError({ statusCode: 404, statusMessage: eventT(event, "用户不存在。") });
   const db = await readDatabase();
   return userView(db, updated);
 });

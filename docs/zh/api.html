@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN" data-type="software" data-radius="soft" data-buttons="tonal" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>API 参考 · Vantapix 文档</title>
+<meta name="description" content="Bearer 令牌、multipart 上传端点、响应字段以及 Vantapix 服务端提供的所有路由。">
+<meta name="theme-color" content="#0b0c0b">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta name="page-type" content="software">
+<meta name="site-kind" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/system.css">
+<link rel="stylesheet" href="../assets/ui/cards.css">
+<link rel="stylesheet" href="../assets/motion/motion.css">
+<link rel="stylesheet" href="../assets/icons/icon.css">
+<style>
+:root { --p-bg: #0b0c0b; --p-surface: #151815; --p-ink: #f3f5ef; --p-muted: #888a86; --p-accent: #dafa9c; --p-accent-ink: #0b0c0b; --p-action: #dafa9c; --p-action-ink: #0b0c0b; --p-inv-bg: #f3f5ef; --p-inv-surface: #e0e2dc; --p-inv-ink: #0b0c0b; --p-inv-muted: #585956; --p-inv-accent: #0b0c0b; --p-inv-accent-ink: #f3f5ef; --font-display: "Instrument Sans", system-ui, sans-serif; --font-text: "Instrument Sans", system-ui, sans-serif; --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; --display-weight: 500; --display-tracking: -0.028em; }
+</style>
+<link rel="stylesheet" href="../docs.css">
+</head>
+<body>
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#doc">跳转到内容</a>
+    <a class="nav__logo" href="index.html"><img src="../favicon.svg" alt="" width="24" height="24" aria-hidden="true">Vantapix</a>
+    <nav class="nav__links" aria-label="主导航">
+      <div class="nav__item"><a class="nav__link" href="index.html#console">控制台</a></div>
+      <div class="nav__item"><a class="nav__link" href="index.html#features">API</a></div>
+      <div class="nav__item"><a class="nav__link" href="index.html#deploy">部署</a></div>
+      <div class="nav__item"><a class="nav__link" href="index.html#faq">限制</a></div>
+    </nav>
+    <div class="nav__actions"><a class="nav__lang lang-link" href="../api.html" hreflang="en" lang="en">English</a><a class="btn btn--primary" href="quick-start.html">阅读快速开始</a></div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="菜单"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+  </div>
+</header>
+<main id="doc" class="doc-main">
+  <div class="wrap doc-layout">
+    <nav class="doc-side" aria-label="文档">
+      <p class="t-label">文档</p>
+      <a href="quick-start.html">快速开始</a>
+      <a href="configuration.html">配置</a>
+      <a href="data.html">数据和备份</a>
+      <a href="api.html" aria-current="page">API 参考</a>
+      <a href="deployment.html">部署到 Netlify</a>
+      <a href="security.html">安全</a>
+    </nav>
+    <article class="doc-article">
+      <h1>API 参考</h1>
+      <p class="doc-lead">Bearer 令牌以其所有者的身份上传，使用与控制台相同的会话检查、上传限制和存储策略。</p>
+      <div class="doc-meta"><span class="pill">Bearer 令牌</span><span class="pill">multipart 上传</span><span class="pill">控制台的会话 cookie</span></div>
+
+      <h2>创建令牌</h2>
+      <p>在控制台中，打开 API 令牌并创建一个。该令牌仅显示一次，并以 SHA-256 哈希形式存储，带有 <code>VANTAPIX_API_TOKEN_PEPPER</code>；明文值从不保留。上传时使用 <code>Authorization: Bearer vtp_…</code> 作为凭据。</p>
+      <div class="doc-note"><p>令牌以其所有者的身份上传，并使用该用户的存储策略和配额。在控制台中撤销令牌会立即使其失效。</p></div>
+
+      <h2>上传图片</h2>
+      <pre><code>curl -X POST http://localhost:3000/api/images/upload \
+  -H "Authorization: Bearer vtp_your_token" \
+  -F "files[]=@photo.jpg" \
+  -F "albumId=optional_album_id"</code></pre>
+      <p>响应包含每张图片保存后的记录：<code>url</code>，<code>thumbUrl</code>，<code>width</code>，<code>height</code>，<code>size</code>，<code>mime</code>，<code>albumId</code>，<code>ownerName</code> 和 <code>storageName</code>。</p>
+      <p>上传也可以使用控制台的会话 Cookie。限制和可接受的格式来自 <code>GET /api/options</code>。</p>
+
+      <h2>端点</h2>
+      <div class="doc-table">
+        <table>
+          <thead><tr><th>方法</th><th>路径</th><th>用途</th></tr></thead>
+          <tbody>
+            <tr><td><code>POST</code></td><td><code>/api/auth/login</code></td><td>请求体 <code>{ username, password }</code>；设置会话 Cookie</td></tr>
+            <tr><td><code>POST</code></td><td><code>/api/auth/logout</code></td><td>清除会话</td></tr>
+            <tr><td><code>GET</code></td><td><code>/api/auth/session</code></td><td>当前用户和站点名称</td></tr>
+            <tr><td><code>POST</code></td><td><code>/api/auth/password</code></td><td>请求体 <code>{ current, next }</code></td></tr>
+            <tr><td><code>PATCH</code></td><td><code>/api/auth/profile</code></td><td>请求体 <code>{ username, displayName }</code>，用于修改自己的账户</td></tr>
+            <tr><td><code>POST/DELETE</code></td><td><code>/api/auth/avatar</code></td><td>上传或移除自己的头像（最大 5 MB）</td></tr>
+            <tr><td><code>GET</code></td><td><code>/api/images</code></td><td>列出图片，支持 <code>page</code>、<code>limit</code>、<code>search</code>、<code>album</code>、<code>order</code></td></tr>
+            <tr><td><code>POST</code></td><td><code>/api/images/upload</code></td><td>multipart 上传；会话 Cookie 或 Bearer 令牌</td></tr>
+            <tr><td><code>PATCH</code></td><td><code>/api/images/:id</code></td><td>重命名或设置 <code>albumId</code></td></tr>
+            <tr><td><code>DELETE</code></td><td><code>/api/images/:id</code></td><td>删除记录和两个文件</td></tr>
+            <tr><td><code>POST</code></td><td><code>/api/images/bulk-delete</code></td><td>请求体 <code>{ ids }</code></td></tr>
+            <tr><td><code>POST</code></td><td><code>/api/images/bulk-album</code></td><td>请求体 <code>{ ids, albumId }</code></td></tr>
+            <tr><td><code>GET/POST</code></td><td><code>/api/albums</code></td><td>列出或创建</td></tr>
+            <tr><td><code>PATCH/DELETE</code></td><td><code>/api/albums/:id</code></td><td>重命名或删除</td></tr>
+            <tr><td><code>GET/POST</code></td><td><code>/api/tokens</code></td><td>列出或创建令牌</td></tr>
+            <tr><td><code>DELETE</code></td><td><code>/api/tokens/:id</code></td><td>撤销</td></tr>
+            <tr><td><code>GET</code></td><td><code>/api/stats</code></td><td>数量、字节数和配额</td></tr>
+            <tr><td><code>GET</code></td><td><code>/api/site</code></td><td>公开站点名称、描述、ICP、存储模式和开发者</td></tr>
+            <tr><td><code>GET</code></td><td><code>/api/options</code></td><td>公开上传限制及可接受格式</td></tr>
+            <tr><td><code>GET/PATCH</code></td><td><code>/api/settings</code></td><td>仅管理员</td></tr>
+            <tr><td><code>GET/POST</code></td><td><code>/api/users</code></td><td>仅管理员</td></tr>
+            <tr><td><code>PATCH/DELETE</code></td><td><code>/api/users/:id</code></td><td>仅管理员</td></tr>
+            <tr><td><code>GET/POST</code></td><td><code>/api/storage</code></td><td>仅管理员</td></tr>
+            <tr><td><code>PATCH/DELETE</code></td><td><code>/api/storage/:id</code></td><td>仅管理员</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>错误与争用</h2>
+      <p>认证失败会返回一条错误消息，控制台会将其显示在表单下方。在 Netlify 上，元数据写入使用 Blobs 条件写入（ETag 比较并交换）并进行重试；持续的写入争用会在重试耗尽后返回 503。</p>
+      <p>图片直链按设计是公开的。请勿将私密材料上传到公开实例。</p>
+
+      <div class="doc-next">
+        <a href="configuration.html"><span>参考</span><b>配置</b><span>环境与上传限制</span></a>
+        <a href="security.html"><span>参考</span><b>安全</b><span>密钥、会话和限流</span></a>
+      </div>
+    </article>
+  </div>
+</main>
+<footer class="doc-footer">
+  <div class="wrap">
+    <span>&copy; 2026 Vantapix &nbsp; <a href="privacy.html">隐私</a> &nbsp; <a href="terms.html">条款</a> &nbsp; <a href="credits.html">致谢</a> &nbsp; <a href="license.html">许可证</a></span>
+    <a class="lang-link" href="../api.html" hreflang="en" lang="en">English</a><a href="index.html">Vantapix 文档</a>
+  </div>
+</footer>
+<script type="module" src="../assets/system.js"></script>
+<script type="module" src="../assets/motion/motion.js"></script>
+</body>
+</html>

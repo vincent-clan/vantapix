@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN" data-type="software" data-radius="soft" data-buttons="tonal" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>快速开始 · Vantapix 文档</title>
+<meta name="description" content="安装 Vantapix、初始化管理员账号、打开控制台，并在本地磁盘或 Netlify Blobs 上完成第一次上传。">
+<meta name="theme-color" content="#0b0c0b">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta name="page-type" content="software">
+<meta name="site-kind" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/system.css">
+<link rel="stylesheet" href="../assets/ui/cards.css">
+<link rel="stylesheet" href="../assets/motion/motion.css">
+<link rel="stylesheet" href="../assets/icons/icon.css">
+<style>
+:root { --p-bg: #0b0c0b; --p-surface: #151815; --p-ink: #f3f5ef; --p-muted: #888a86; --p-accent: #dafa9c; --p-accent-ink: #0b0c0b; --p-action: #dafa9c; --p-action-ink: #0b0c0b; --p-inv-bg: #f3f5ef; --p-inv-surface: #e0e2dc; --p-inv-ink: #0b0c0b; --p-inv-muted: #585956; --p-inv-accent: #0b0c0b; --p-inv-accent-ink: #f3f5ef; --font-display: "Instrument Sans", system-ui, sans-serif; --font-text: "Instrument Sans", system-ui, sans-serif; --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; --display-weight: 500; --display-tracking: -0.028em; }
+</style>
+<link rel="stylesheet" href="../docs.css">
+</head>
+<body>
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#doc">跳转到内容</a>
+    <a class="nav__logo" href="index.html"><img src="../favicon.svg" alt="" width="24" height="24" aria-hidden="true">Vantapix</a>
+    <nav class="nav__links" aria-label="主导航">
+      <div class="nav__item"><a class="nav__link" href="index.html#console">控制台</a></div>
+      <div class="nav__item"><a class="nav__link" href="index.html#features">API</a></div>
+      <div class="nav__item"><a class="nav__link" href="index.html#deploy">部署</a></div>
+      <div class="nav__item"><a class="nav__link" href="index.html#faq">限制</a></div>
+    </nav>
+    <div class="nav__actions"><a class="nav__lang lang-link" href="../quick-start.html" hreflang="en" lang="en">English</a><a class="btn btn--primary" href="quick-start.html">阅读快速开始</a></div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="菜单"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+  </div>
+</header>
+<main id="doc" class="doc-main">
+  <div class="wrap doc-layout">
+    <nav class="doc-side" aria-label="文档">
+      <p class="t-label">文档</p>
+      <a href="quick-start.html" aria-current="page">快速开始</a>
+      <a href="configuration.html">配置</a>
+      <a href="data.html">数据和备份</a>
+      <a href="api.html">API 参考</a>
+      <a href="deployment.html">部署到 Netlify</a>
+      <a href="security.html">安全</a>
+    </nav>
+    <article class="doc-article">
+      <h1>快速开始</h1>
+      <p class="doc-lead">从全新克隆到可正常运行的图片托管服务：具备管理员账户、已存储的原图和已复制的直链。</p>
+      <div class="doc-meta"><span class="pill">Node.js 22+ 或 Bun</span><span class="pill">本地磁盘或 Netlify Blobs</span><span class="pill">无需数据库服务</span></div>
+
+      <h2>要求</h2>
+      <ul>
+        <li><strong>Bun 或 Node.js 22+</strong> 以安装、构建并运行应用。</li>
+        <li><strong>本地模式：</strong> 一个可写的数据目录（默认为 <code>.data</code>）。</li>
+        <li><strong>Netlify 模式：</strong> 没有可写磁盘；Netlify Blobs 存储所有内容。</li>
+      </ul>
+
+      <h2>本地运行</h2>
+      <pre><code>cp .env.example .env
+<span class="c"># 请先更改 VANTAPIX_ADMIN_PASSWORD 和 VANTAPIX_SESSION_SECRET</span>
+bun install
+bun run dev</code></pre>
+      <p>打开 <code>http://localhost:3000</code>，这就是登录页；图片、相册、用户、存储策略和设置都需要登录后才能访问。</p>
+      <p>默认账户为 <code>admin</code>；初始密码是 <code>VANTAPIX_ADMIN_PASSWORD</code> （示例文件使用 <code>vantapix-demo</code>）。首次登录后，可在侧边栏的账户页面中更改。</p>
+
+      <h2>构建并运行</h2>
+      <pre><code>bun run build
+bun start</code></pre>
+      <h3>Docker</h3>
+      <pre><code>docker build -t vantapix .
+docker run -p 3000:3000 --env-file .env -v vantapix-data:/app/.data vantapix</code></pre>
+      <div class="doc-note"><p>请勿使用示例密码暴露全新实例。本地默认值仅为方便，并非生产凭据。</p></div>
+
+      <h2>首次启动</h2>
+      <p>当 <code>db.json</code> 不包含任何用户时，服务器会根据环境变量创建一个管理员：</p>
+      <ul>
+        <li>用户名：<code>VANTAPIX_ADMIN_USERNAME</code>（默认 <code>admin</code>）</li>
+        <li>密码：<code>VANTAPIX_ADMIN_PASSWORD</code>（默认 <code>vantapix-demo</code>）</li>
+        <li>角色：<code>admin</code>，无限配额，使用默认存储策略</li>
+      </ul>
+      <p>初始密码会以 scrypt 哈希保存。之后修改 <code>.env</code> 不会重写现有账户密码；请从账户页面更改密码，或以管理员身份从用户页面重置密码。</p>
+      <p>默认本地策略名为 <code>本地磁盘</code>，根目录位于 <code>.data/uploads</code>。可以在“存储策略”下添加其他本地目录；未分配策略的用户会使用当前默认策略。目录布局和备份步骤见 <a class="link" href="data.html">数据和备份</a>。</p>
+
+      <h2>首次上传</h2>
+      <p>登录并打开图片。拖拽、粘贴或选择图片；接受的格式、单文件限制、批量限制和文件数量来自系统设置。接受的 JPEG、PNG、WebP、GIF 和 AVIF 输入会按配置的宽度（默认 640 px）生成 WebP 缩略图。</p>
+      <p>打开图片即可复制其直链、Markdown、HTML、BBCode 或缩略图 URL，也可重命名、在相册之间移动或删除。</p>
+
+      <h2>后续步骤</h2>
+      <div class="doc-next">
+        <a href="configuration.html"><span>指南</span><b>配置</b><span>环境变量、上传限制和存储策略</span></a>
+        <a href="api.html"><span>参考</span><b>API 参考</b><span>令牌和上传端点</span></a>
+      </div>
+    </article>
+  </div>
+</main>
+<footer class="doc-footer">
+  <div class="wrap">
+    <span>&copy; 2026 Vantapix &nbsp; <a href="privacy.html">隐私</a> &nbsp; <a href="terms.html">条款</a> &nbsp; <a href="credits.html">致谢</a> &nbsp; <a href="license.html">许可证</a></span>
+    <a class="lang-link" href="../quick-start.html" hreflang="en" lang="en">English</a><a href="index.html">Vantapix 文档</a>
+  </div>
+</footer>
+<script type="module" src="../assets/system.js"></script>
+<script type="module" src="../assets/motion/motion.js"></script>
+</body>
+</html>

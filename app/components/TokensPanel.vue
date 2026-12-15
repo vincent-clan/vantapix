@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { TokenView } from "~~/shared/types";
 
+const { t, locale } = useI18n();
 const props = defineProps<{
   tokens: TokenView[];
   freshToken: string;
@@ -37,8 +38,10 @@ const example = computed(
   <section class="console-content" aria-labelledby="tokens-title">
     <div class="console-section-head">
       <div>
-        <h2 id="tokens-title">API 令牌</h2>
-        <p>给脚本、CI 或截图工具使用。令牌只显示一次，服务端只保存哈希。</p>
+        <h2 id="tokens-title">{{ t("API 令牌") }}</h2>
+        <p>
+          {{ t("给脚本、CI 或截图工具使用。令牌只显示一次，服务端只保存哈希。") }}
+        </p>
       </div>
     </div>
 
@@ -47,14 +50,16 @@ const example = computed(
         v-model="newName"
         class="c-input"
         maxlength="48"
-        placeholder="例如：blog-deploy"
-        aria-label="令牌名称"
+        :placeholder="t('例如：blog-deploy')"
+        :aria-label="t('令牌名称')"
       />
-      <button class="c-btn c-btn--primary" type="submit">创建令牌</button>
+      <button class="c-btn c-btn--primary" type="submit">
+        {{ t("创建令牌") }}
+      </button>
     </form>
 
     <div v-if="freshToken" class="token-secret" role="status">
-      <strong>新令牌，只显示这一次</strong>
+      <strong>{{ t("新令牌，只显示这一次") }}</strong>
       <code>{{ freshToken }}</code>
       <div class="token-secret__row">
         <button
@@ -62,14 +67,14 @@ const example = computed(
           type="button"
           @click="emit('copy', freshToken)"
         >
-          复制令牌
+          {{ t("复制令牌") }}
         </button>
         <button
           class="c-btn c-btn--sm"
           type="button"
           @click="emit('clearFresh')"
         >
-          我已保存
+          {{ t("我已保存") }}
         </button>
       </div>
     </div>
@@ -80,37 +85,46 @@ const example = computed(
         <span>{{ token.prefix }}…</span>
         <span>{{
           token.lastUsedAt
-            ? `最近使用 ${formatDate(token.lastUsedAt)}`
-            : `创建于 ${formatDate(token.createdAt)}`
+            ? t("最近使用 {date}", {
+                date: formatDate(token.lastUsedAt, locale),
+              })
+            : t("创建于 {date}", {
+                date: formatDate(token.createdAt, locale),
+              })
         }}</span>
         <button
           class="c-btn c-btn--sm c-btn--danger"
           type="button"
           @click="emit('revoke', token)"
         >
-          撤销
+          {{ t("撤销") }}
         </button>
       </div>
     </div>
     <div v-else class="console-empty">
-      <h3>还没有 API 令牌</h3>
+      <h3>{{ t("还没有 API 令牌") }}</h3>
       <p>
-        创建一个令牌，然后用 Bearer 请求头上传。撤销后，使用它的脚本立即失效。
+        {{ t("创建一个令牌，然后用 Bearer 请求头上传。撤销后，使用它的脚本立即失效。") }}
       </p>
     </div>
 
     <div class="token-help">
-      <h3>从命令行上传</h3>
+      <h3>{{ t("从命令行上传") }}</h3>
       <pre>{{ example }}</pre>
       <p>
-        响应里包含 <code>url</code>、<code>thumbUrl</code>、尺寸和大小。单张
-        {{ formatBytes(maxFileBytes || 0) }}，单次
-        {{ formatBytes(maxBatchBytes || 0) }}，最多
-        {{ maxFilesPerUpload || 20 }} 张。
+        {{
+          t(
+            "响应里包含 url、thumbUrl、尺寸和大小。单张 {single}，单次 {batch}，最多 {max} 张。",
+            {
+              single: formatBytes(maxFileBytes || 0),
+              batch: formatBytes(maxBatchBytes || 0),
+              max: maxFilesPerUpload || 20,
+            },
+          )
+        }}
       </p>
       <p>
-        也支持网页会话：普通浏览器登录后，表单字段名用 <code>files</code> 或
-        <code>files[]</code> 均可。
+        {{ t("也支持网页会话：普通浏览器登录后，表单字段名用 files 或 files[] 均可。") }}
       </p>
     </div>
   </section>

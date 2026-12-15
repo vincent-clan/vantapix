@@ -47,7 +47,7 @@ export default defineEventHandler(async (event) => {
       db.settings.siteUrl,
     ),
     ownerName: users.get(image.userId) || "unknown",
-    storageName: strategies.get(image.storageId) || "本地磁盘",
+    storageName: strategies.get(image.storageId) || "Local disk",
   }));
   return { items: views, total, page, limit };
 });

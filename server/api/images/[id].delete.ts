@@ -5,16 +5,16 @@ export default defineEventHandler(async (event) => {
   const { user } = await requireAuth(event);
   const id = getRouterParam(event, "id");
   if (!id)
-    throw createError({ statusCode: 400, statusMessage: "缺少图片 id。" });
+    throw createError({ statusCode: 400, statusMessage: eventT(event, "缺少图片 id。") });
 
   const db = await readDatabase();
   const image = db.images.find((item) => item.id === id);
   if (!image)
-    throw createError({ statusCode: 404, statusMessage: "图片不存在。" });
+    throw createError({ statusCode: 404, statusMessage: eventT(event, "图片不存在。") });
   if (!canManage(user, image.userId))
     throw createError({
       statusCode: 403,
-      statusMessage: "不能操作其他用户的图片。",
+      statusMessage: eventT(event, "不能操作其他用户的图片。"),
     });
 
   await removeImageFiles(

@@ -30,7 +30,7 @@ export function readUploadForm(
     reject(
       createError({
         statusCode: 415,
-        statusMessage: "Send a multipart/form-data upload.",
+        statusMessage: eventT(event, "Send a multipart/form-data upload."),
       }),
     );
     return promise;
@@ -51,7 +51,7 @@ export function readUploadForm(
     reject(
       createError({
         statusCode: 400,
-        statusMessage: "The multipart body is malformed.",
+        statusMessage: eventT(event, "The multipart body is malformed."),
       }),
     );
     return promise;
@@ -87,7 +87,10 @@ export function readUploadForm(
       total += chunk.length;
       if (total > limits.maxBatchBytes) {
         fail(
-          "The upload is over the batch limit. Send fewer files or smaller files.",
+          eventT(
+            event,
+            "The upload is over the batch limit. Send fewer files or smaller files.",
+          ),
         );
         stream.resume();
         return;
@@ -97,7 +100,11 @@ export function readUploadForm(
     stream.on("end", () => {
       pending -= 1;
       if (truncated) {
-        fail(`${info.filename || "This file"} is too large for this instance.`);
+        fail(
+          eventT(event, "{file} is too large for this instance.", {
+            file: info.filename || eventT(event, "This file"),
+          }),
+        );
         return;
       }
       if (!failed) {
@@ -109,27 +116,37 @@ export function readUploadForm(
       }
     });
     stream.on("error", () =>
-      fail("A file stopped while it was being read.", 400),
+      fail(eventT(event, "A file stopped while it was being read."), 400),
     );
   });
 
   busboy.on("filesLimit", () =>
-    fail(`Send ${limits.maxFiles} images at a time or fewer.`),
+    fail(
+      eventT(event, "Send {count} images at a time or fewer.", {
+        count: limits.maxFiles,
+      }),
+    ),
   );
-  busboy.on("fieldsLimit", () => fail("Too many form fields.", 400));
-  busboy.on("partsLimit", () => fail("Too many form parts.", 400));
-  busboy.on("error", () => fail("The upload could not be read.", 400));
+  busboy.on("fieldsLimit", () =>
+    fail(eventT(event, "Too many form fields."), 400),
+  );
+  busboy.on("partsLimit", () =>
+    fail(eventT(event, "Too many form parts."), 400),
+  );
+  busboy.on("error", () =>
+    fail(eventT(event, "The upload could not be read."), 400),
+  );
   busboy.on("close", () => {
     if (failed) return;
     if (pending !== 0) {
-      fail("The upload ended before every file was read.", 400);
+      fail(eventT(event, "The upload ended before every file was read."), 400);
       return;
     }
     if (files.length === 0) {
       reject(
         createError({
           statusCode: 400,
-          statusMessage: "Choose at least one image.",
+          statusMessage: eventT(event, "Choose at least one image."),
         }),
       );
       return;

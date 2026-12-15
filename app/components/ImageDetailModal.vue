@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { AlbumView, ImageView } from "~~/shared/types";
 
+const { t, storageLabel, locale } = useI18n();
 const props = defineProps<{
     image: ImageView | null;
     albums: AlbumView[];
@@ -26,28 +27,28 @@ const links = computed(() => {
     if (!image) return [];
     return [
         {
-            label: "直链",
-            hint: "原图地址，适合直接分享或外链引用",
+            label: t("直链"),
+            hint: t("原图地址，适合直接分享或外链引用"),
             value: image.url,
         },
         {
             label: "Markdown",
-            hint: "用于 Markdown 编辑器、笔记和 Issue",
+            hint: t("用于 Markdown 编辑器、笔记和 Issue"),
             value: `![${alt.value}](${image.url})`,
         },
         {
             label: "HTML",
-            hint: "嵌入网页或富文本内容",
+            hint: t("嵌入网页或富文本内容"),
             value: `<img src="${image.url}" alt="${alt.value}">`,
         },
         {
             label: "BBCode",
-            hint: "用于论坛发帖",
+            hint: t("用于论坛发帖"),
             value: `[img]${image.url}[/img]`,
         },
         {
-            label: "缩略图",
-            hint: "尺寸更小的预览图，加载更快",
+            label: t("缩略图"),
+            hint: t("尺寸更小的预览图，加载更快"),
             value: image.thumbUrl,
         },
     ];
@@ -165,7 +166,7 @@ onBeforeUnmount(() => {
                         ref="closeButton"
                         class="c-btn c-btn--ghost c-btn--sm"
                         type="button"
-                        aria-label="关闭图片详情"
+                        :aria-label="t('关闭图片详情')"
                         @click="emit('close')"
                     >
                         ✕
@@ -185,16 +186,16 @@ onBeforeUnmount(() => {
 
                         <dl class="image-modal__facts">
                             <div v-if="image.ownerName">
-                                <dt>上传者</dt>
+                                <dt>{{ t("上传者") }}</dt>
                                 <dd>{{ image.ownerName }}</dd>
                             </div>
                             <div v-if="image.storageName">
-                                <dt>存储</dt>
-                                <dd>{{ image.storageName }}</dd>
+                                <dt>{{ t("存储") }}</dt>
+                                <dd>{{ storageLabel(image.storageName) }}</dd>
                             </div>
                             <div>
-                                <dt>上传</dt>
-                                <dd>{{ formatDate(image.createdAt) }}</dd>
+                                <dt>{{ t("上传", undefined, "when") }}</dt>
+                                <dd>{{ formatDate(image.createdAt, locale) }}</dd>
                             </div>
                         </dl>
                     </div>
@@ -202,7 +203,7 @@ onBeforeUnmount(() => {
                     <div class="image-modal__side">
                         <div class="image-modal__group">
                             <label class="c-field">
-                                <span class="c-label">文件名</span>
+                                <span class="c-label">{{ t("文件名") }}</span>
                                 <input
                                     v-model="name"
                                     class="c-input"
@@ -216,13 +217,13 @@ onBeforeUnmount(() => {
                                 />
                             </label>
                             <label class="c-field">
-                                <span class="c-label">相册</span>
+                                <span class="c-label">{{ t("相册", undefined, "field") }}</span>
                                 <select
                                     class="c-select"
                                     :value="albumId"
                                     @change="changeAlbum"
                                 >
-                                    <option value="none">未分类</option>
+                                    <option value="none">{{ t("未分类") }}</option>
                                     <option
                                         v-for="album in albums"
                                         :key="album.id"
@@ -236,8 +237,8 @@ onBeforeUnmount(() => {
 
                         <div class="image-modal__group">
                             <div class="image-modal__group-head">
-                                <h3>链接格式</h3>
-                                <span>点击任意一项即可复制</span>
+                                <h3>{{ t("链接格式") }}</h3>
+                                <span>{{ t("点击任意一项即可复制") }}</span>
                             </div>
                             <button
                                 v-for="link in links"
@@ -256,8 +257,8 @@ onBeforeUnmount(() => {
                                     }}</span>
                                     <span class="link-card__action">{{
                                         copiedLabel === link.label
-                                            ? "已复制"
-                                            : "复制"
+                                            ? t("已复制")
+                                            : t("复制")
                                     }}</span>
                                 </span>
                                 <code>{{ link.value }}</code>
@@ -265,13 +266,13 @@ onBeforeUnmount(() => {
                         </div>
 
                         <div class="image-modal__group">
-                            <h3>打开</h3>
+                            <h3>{{ t("打开") }}</h3>
                             <a
                                 class="c-btn c-btn--sm"
                                 :href="image.url"
                                 target="_blank"
                                 rel="noreferrer"
-                                >新标签打开原图 ↗</a
+                                >{{ t("新标签打开原图 ↗") }}</a
                             >
                         </div>
                     </div>
@@ -283,14 +284,14 @@ onBeforeUnmount(() => {
                         type="button"
                         @click="emit('delete')"
                     >
-                        删除图片
+                        {{ t("删除图片") }}
                     </button>
                     <button
                         class="c-btn c-btn--primary"
                         type="button"
                         @click="emit('close')"
                     >
-                        完成
+                        {{ t("完成") }}
                     </button>
                 </footer>
             </section>
