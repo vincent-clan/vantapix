@@ -40,7 +40,28 @@ export default defineNuxtConfig({
   nitro: {
     externals: { inline: ["sharp"] },
   },
-  typescript: {
-    typeCheck: false,
+  vite: {
+    plugins: [
+      {
+        // Nuxt 4.7.1 still passes the deprecated `css.devSourcemap` option;
+        // migrate it before Vite checks and warns about it.
+        name: "vantapix:css-dev-sourcemap-compat",
+        config(config) {
+          const enabled = config.css?.devSourcemap;
+          if (enabled === undefined || !config.css) return;
+          delete config.css.devSourcemap;
+          if (!enabled) return;
+          const sourcemap = config.dev?.sourcemap;
+          config.dev = {
+            ...config.dev,
+            sourcemap: {
+              ...(typeof sourcemap === "object" ? sourcemap : {}),
+              ...(typeof sourcemap === "boolean" ? { js: sourcemap } : {}),
+              css: true,
+            },
+          };
+        },
+      },
+    ],
   },
 });
