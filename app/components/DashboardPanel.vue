@@ -6,6 +6,7 @@ import type {
   UserRole,
 } from "~~/shared/types";
 
+const { t } = useI18n();
 const props = defineProps<{
   stats: StatsView;
   images: ImageView[];
@@ -29,34 +30,34 @@ const quotaPercent = computed(() => {
 
 const cards = computed(() => [
   {
-    label: "图片",
+    label: t("图片"),
     value: String(props.stats.images),
-    note: "当前可见的图片",
+    note: t("当前可见的图片"),
     view: "library" as ConsoleView,
   },
   {
-    label: "相册",
+    label: t("相册"),
     value: String(props.stats.albums),
-    note: "分组归档",
+    note: t("分组归档"),
     view: "albums" as ConsoleView,
   },
   props.role === "admin"
     ? {
-        label: "用户",
+        label: t("用户"),
         value: String(props.stats.users),
-        note: "账号总数",
+        note: t("账号总数"),
         view: "users" as ConsoleView,
       }
     : {
-        label: "令牌",
+        label: t("令牌"),
         value: String(props.stats.tokens),
-        note: "API 访问",
+        note: t("API 访问"),
         view: "tokens" as ConsoleView,
       },
   {
-    label: "已用空间",
+    label: t("已用空间"),
     value: formatBytes(props.stats.bytes),
-    note: "原图与缩略图",
+    note: t("原图与缩略图"),
     view:
       props.role === "admin"
         ? ("storage" as ConsoleView)
@@ -69,10 +70,14 @@ const cards = computed(() => [
   <section class="console-content" aria-labelledby="dashboard-title">
     <div class="console-section-head">
       <div>
-        <h2 id="dashboard-title">概览</h2>
+        <h2 id="dashboard-title">{{ t("概览") }}</h2>
         <p>
-          {{ displayName }}，这是
-          {{ siteName }} 的当前状态。上传、整理和权限都在左侧菜单里。
+          {{
+            t(
+              "{name}，这是 {site} 的当前状态。上传、整理和权限都在左侧菜单里。",
+              { name: displayName, site: siteName },
+            )
+          }}
         </p>
       </div>
       <div class="page-actions">
@@ -81,7 +86,7 @@ const cards = computed(() => [
           type="button"
           @click="emit('navigate', 'library')"
         >
-          上传图片
+          {{ t("上传图片") }}
         </button>
         <button
           v-if="role === 'admin'"
@@ -89,7 +94,7 @@ const cards = computed(() => [
           type="button"
           @click="emit('navigate', 'settings')"
         >
-          系统设置
+          {{ t("系统设置") }}
         </button>
       </div>
     </div>
@@ -111,13 +116,13 @@ const cards = computed(() => [
     <div class="dash-grid">
       <section class="dash-block">
         <header class="dash-block__head">
-          <h3>最近上传</h3>
+          <h3>{{ t("最近上传") }}</h3>
           <button
             class="link-button"
             type="button"
             @click="emit('navigate', 'library')"
           >
-            全部图片 →
+            {{ t("全部图片") }} →
           </button>
         </header>
         <div v-if="images.length" class="dash-thumbs">
@@ -133,50 +138,52 @@ const cards = computed(() => [
           </button>
         </div>
         <div v-else class="console-empty console-empty--inline">
-          <h3>还没有图片</h3>
-          <p>把原图拖进图库，缩略图和直链会一起准备好。</p>
+          <h3>{{ t("还没有图片") }}</h3>
+          <p>{{ t("把原图拖进图库，缩略图和直链会一起准备好。") }}</p>
         </div>
       </section>
 
       <aside class="dash-block dash-block--side">
-        <h3>存储</h3>
-        <p class="dash-muted">{{ formatBytes(stats.bytes) }} 已写入磁盘</p>
+        <h3>{{ t("存储") }}</h3>
+        <p class="dash-muted">
+          {{ t("{size} 已写入磁盘", { size: formatBytes(stats.bytes) }) }}
+        </p>
         <div v-if="quotaPercent !== null" class="dash-quota">
           <div class="dash-quota__bar">
             <i :style="{ width: `${quotaPercent}%` }" />
           </div>
           <span
-            >{{ quotaPercent }}% · 上限
-            {{ formatBytes(stats.quotaBytes || 0) }}</span
+            >{{ quotaPercent }}% ·
+            {{ t("上限 {size}", { size: formatBytes(stats.quotaBytes || 0) }) }}</span
           >
         </div>
         <div v-else class="dash-quota dash-quota--open">
-          <span>没有设置账号配额</span>
+          <span>{{ t("没有设置账号配额") }}</span>
         </div>
         <dl class="dash-facts">
           <div>
-            <dt>图片</dt>
+            <dt>{{ t("图片") }}</dt>
             <dd>{{ stats.images }}</dd>
           </div>
           <div>
-            <dt>相册</dt>
+            <dt>{{ t("相册") }}</dt>
             <dd>{{ stats.albums }}</dd>
           </div>
           <div>
-            <dt>令牌</dt>
+            <dt>{{ t("令牌") }}</dt>
             <dd>{{ stats.tokens }}</dd>
           </div>
           <div v-if="role === 'admin'">
-            <dt>存储策略</dt>
+            <dt>{{ t("存储策略") }}</dt>
             <dd>{{ stats.strategies }}</dd>
           </div>
         </dl>
         <div class="dash-links">
           <button type="button" @click="emit('navigate', 'tokens')">
-            API 令牌 →
+            {{ t("API 令牌") }} →
           </button>
           <button type="button" @click="emit('navigate', 'about')">
-            关于与开发者 →
+            {{ t("关于") }} →
           </button>
         </div>
       </aside>

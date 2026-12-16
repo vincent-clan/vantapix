@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { AlbumView } from "~~/shared/types";
 
+const { t } = useI18n();
 defineProps<{ albums: AlbumView[] }>();
 const emit = defineEmits<{
   create: [name: string];
@@ -37,8 +38,8 @@ function saveRename() {
   <section class="console-content" aria-labelledby="albums-title">
     <div class="console-section-head">
       <div>
-        <h2 id="albums-title">相册</h2>
-        <p>按项目、客户或地点分开存放。删除相册不会删除图片。</p>
+        <h2 id="albums-title">{{ t("相册") }}</h2>
+        <p>{{ t("按项目、客户或地点分开存放。删除相册不会删除图片。") }}</p>
       </div>
     </div>
 
@@ -47,10 +48,12 @@ function saveRename() {
         v-model="newName"
         class="c-input"
         maxlength="48"
-        placeholder="新相册名称"
-        aria-label="新相册名称"
+        :placeholder="t('新相册名称')"
+        :aria-label="t('新相册名称')"
       />
-      <button class="c-btn c-btn--primary" type="submit">创建相册</button>
+      <button class="c-btn c-btn--primary" type="submit">
+        {{ t("创建相册") }}
+      </button>
     </form>
 
     <div v-if="albums.length" class="album-grid">
@@ -73,7 +76,7 @@ function saveRename() {
               v-model="editName"
               class="c-input"
               maxlength="48"
-              aria-label="相册名称"
+              :aria-label="t('相册名称')"
               @keydown.enter.prevent="saveRename"
               @keydown.escape="editingId = ''"
             />
@@ -82,7 +85,7 @@ function saveRename() {
             <h3>{{ album.name }}</h3>
           </template>
         </div>
-        <p>{{ album.count }} 张图片</p>
+        <p>{{ t("{count} 张图片", { count: album.count }) }}</p>
         <div class="album-card__actions">
           <template v-if="editingId === album.id">
             <button
@@ -90,14 +93,14 @@ function saveRename() {
               type="button"
               @click="saveRename"
             >
-              保存
+              {{ t("保存") }}
             </button>
             <button
               class="c-btn c-btn--sm"
               type="button"
               @click="editingId = ''"
             >
-              取消
+              {{ t("取消") }}
             </button>
           </template>
           <template v-else>
@@ -106,21 +109,21 @@ function saveRename() {
               type="button"
               @click="emit('open', album.id)"
             >
-              查看图片
+              {{ t("查看图片") }}
             </button>
             <button
               class="c-btn c-btn--sm"
               type="button"
               @click="startRename(album)"
             >
-              重命名
+              {{ t("重命名") }}
             </button>
             <button
               class="c-btn c-btn--sm c-btn--danger"
               type="button"
               @click="emit('delete', album)"
             >
-              删除
+              {{ t("删除") }}
             </button>
           </template>
         </div>
@@ -128,8 +131,8 @@ function saveRename() {
     </div>
 
     <div v-else class="console-empty">
-      <h3>还没有相册</h3>
-      <p>先建一个相册，再把图片拖进控制台；上传时选中的相册会直接归档。</p>
+      <h3>{{ t("还没有相册") }}</h3>
+      <p>{{ t("先建一个相册，再把图片拖进控制台；上传时选中的相册会直接归档。") }}</p>
     </div>
   </section>
 </template>

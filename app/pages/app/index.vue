@@ -28,6 +28,7 @@ interface UploadResponse {
     errors: string[];
 }
 
+const { t, storageLabel } = useI18n();
 const session = await useFetch<SessionView>("/api/auth/session");
 if (!session.data.value?.authenticated || !session.data.value.user) {
     await navigateTo(`/?next=${encodeURIComponent("/app")}`);
@@ -78,21 +79,25 @@ let stopSearch: (() => void) | null = null;
 
 const currentUser = computed(() => session.data.value?.user ?? null);
 const isAdmin = computed(() => currentUser.value?.role === "admin");
-const displayName = computed(() => currentUser.value?.displayName || "用户");
+const displayName = computed(
+    () => currentUser.value?.displayName || t("用户", undefined, "one"),
+);
 const username = computed(() => currentUser.value?.username || "");
-const sessionName = computed(() => currentUser.value?.displayName || "用户");
+const sessionName = computed(
+    () => currentUser.value?.displayName || t("用户", undefined, "one"),
+);
 const siteName = computed(
     () =>
         siteInfo.value?.siteName || session.data.value?.siteName || "Vantapix",
 );
-const storageName = computed(
-    () =>
-        settings.value?.storageName ||
-        currentUser.value?.storageName ||
-        (siteInfo.value?.storageMode === "netlify"
-            ? "Netlify Blobs"
-            : "本地磁盘"),
-);
+const storageName = computed(() => {
+    const configured =
+        settings.value?.storageName || currentUser.value?.storageName;
+    if (configured) return storageLabel(configured);
+    return siteInfo.value?.storageMode === "netlify"
+        ? "Netlify Blobs"
+        : t("本地磁盘");
+});
 const defaultPassword = computed(() =>
     Boolean(session.data.value?.usingDefaultPassword),
 );
@@ -115,39 +120,49 @@ const accept = computed(() =>
         .join(","),
 );
 const viewTitle = computed(() => {
-    if (activeView.value === "dashboard") return "概览";
-    if (activeView.value === "users") return "用户";
-    if (activeView.value === "storage") return "存储策略";
-    if (activeView.value === "settings") return "系统设置";
-    if (activeView.value === "tokens") return "API 令牌";
-    if (activeView.value === "about") return "关于";
-    if (activeView.value === "account") return "账户";
-    if (activeView.value === "albums") return "相册";
+    if (activeView.value === "dashboard") return t("概览");
+    if (activeView.value === "users") return t("用户");
+    if (activeView.value === "storage") return t("存储策略");
+    if (activeView.value === "settings") return t("系统设置");
+    if (activeView.value === "tokens") return t("API 令牌");
+    if (activeView.value === "about") return t("关于");
+    if (activeView.value === "account") return t("账户");
+    if (activeView.value === "albums") return t("相册");
     return activeAlbum.value === "all"
-        ? "全部图片"
+        ? t("全部图片")
         : activeAlbum.value === "none"
-          ? "未分类"
+          ? t("未分类")
           : albums.value.find((album) => album.id === activeAlbum.value)
-                ?.name || "图库";
+                ?.name || t("图库");
 });
 const activeAlbumName = computed(() => viewTitle.value);
 const topbarSub = computed(() => {
     if (activeView.value === "users")
-        return `${users.value.length} 个账号 · 角色与配额`;
+        return t("{count} 个账号 · 角色与配额", {
+            count: users.value.length,
+        });
     if (activeView.value === "storage")
         return siteInfo.value?.storageMode === "netlify"
-            ? "Netlify Blobs · 默认存储"
-            : `${strategies.value.length} 个本地策略`;
-    if (activeView.value === "settings") return "站点信息、上传限制与默认存储";
-    if (activeView.value === "tokens") return `${tokens.value.length} 个令牌`;
-    if (activeView.value === "albums") return `${albums.value.length} 个相册`;
-    if (activeView.value === "about") return `v${APP_VERSION} · 开发者信息`;
+            ? t("Netlify Blobs · 默认存储")
+            : t("{count} 个本地策略", { count: strategies.value.length });
+    if (activeView.value === "settings")
+        return t("站点信息、上传限制与默认存储");
+    if (activeView.value === "tokens")
+        return t("{count} 个令牌", { count: tokens.value.length });
+    if (activeView.value === "albums")
+        return t("{count} 个相册", { count: albums.value.length });
+    if (activeView.value === "about")
+        return t("v{version} · 开发者信息", { version: APP_VERSION });
     if (activeView.value === "account") return `@${username.value}`;
-    return `${stats.value.images} 张图片 · ${formatBytes(stats.value.bytes)} · ${storageName.value}`;
+    return t("{images} 张图片 · {bytes} · {storage}", {
+        images: stats.value.images,
+        bytes: formatBytes(stats.value.bytes),
+        storage: storageName.value,
+    });
 });
 
 useHead({
-    title: () => `控制台 · ${siteName.value}`,
+    title: () => t("控制台 · {site}", { site: siteName.value }),
     bodyAttrs: { class: "console-body" },
 });
 
@@ -182,7 +197,7 @@ async function loadLibrary() {
             detailImage.value = null;
         }
     } catch (reason) {
-        notify(apiMessage(reason, "图库读取失败。"), "error");
+        notify(apiMessage(reason, t("图库读取失败。")), "error");
     } finally {
         loading.value = false;
     }
@@ -192,7 +207,7 @@ async function loadAlbums() {
     try {
         albums.value = await $fetch<AlbumView[]>("/api/albums");
     } catch (reason) {
-        notify(apiMessage(reason, "相册读取失败。"), "error");
+        notify(apiMessage(reason, t("相册读取失败。")), "error");
     }
 }
 
@@ -208,7 +223,7 @@ async function loadTokens() {
     try {
         tokens.value = await $fetch<TokenView[]>("/api/tokens");
     } catch (reason) {
-        notify(apiMessage(reason, "令牌读取失败。"), "error");
+        notify(apiMessage(reason, t("令牌读取失败。")), "error");
     }
 }
 
@@ -217,7 +232,7 @@ async function loadUsers() {
     try {
         users.value = await $fetch<UserView[]>("/api/users");
     } catch (reason) {
-        notify(apiMessage(reason, "用户读取失败。"), "error");
+        notify(apiMessage(reason, t("用户读取失败。")), "error");
     }
 }
 
@@ -226,7 +241,7 @@ async function loadStrategies() {
     try {
         strategies.value = await $fetch<StorageStrategyView[]>("/api/storage");
     } catch (reason) {
-        notify(apiMessage(reason, "存储策略读取失败。"), "error");
+        notify(apiMessage(reason, t("存储策略读取失败。")), "error");
     }
 }
 
@@ -237,7 +252,7 @@ async function loadSettings() {
         siteInfo.value = await $fetch<SiteView>("/api/site");
         optionsInfo.value = await $fetch<UploadOptions>("/api/options");
     } catch (reason) {
-        notify(apiMessage(reason, "设置读取失败。"), "error");
+        notify(apiMessage(reason, t("设置读取失败。")), "error");
     }
 }
 
@@ -350,14 +365,21 @@ function onPaste(event: ClipboardEvent) {
 function validate(files: File[]): string | null {
     const limits = uploadLimits.value;
     if (files.length > limits.maxFilesPerUpload)
-        return `一次最多 ${limits.maxFilesPerUpload} 张图片。`;
+        return t("一次最多 {count} 张图片。", {
+            count: limits.maxFilesPerUpload,
+        });
     const tooBig = files.find((file) => file.size > limits.maxFileBytes);
     if (tooBig)
-        return `${tooBig.name} 超过 ${formatBytes(limits.maxFileBytes)}。`;
+        return t("{name} 超过 {limit}。", {
+            name: tooBig.name,
+            limit: formatBytes(limits.maxFileBytes),
+        });
     const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
     if (totalBytes > limits.maxBatchBytes)
-        return `这批文件超过 ${formatBytes(limits.maxBatchBytes)}。`;
-    if (!files.length) return "没有可上传的图片。";
+        return t("这批文件超过 {limit}。", {
+            limit: formatBytes(limits.maxBatchBytes),
+        });
+    if (!files.length) return t("没有可上传的图片。");
     return null;
 }
 
@@ -394,9 +416,18 @@ async function uploadFiles(files: File[]) {
         }
         if (xhr.status >= 200 && xhr.status < 300 && body)
             resolve(body as UploadResponse);
-        else reject(new Error(apiMessage(body, `上传失败（${xhr.status}）。`)));
+        else
+            reject(
+                new Error(
+                    apiMessage(
+                        body,
+                        t("上传失败（{status}）。", { status: xhr.status }),
+                    ),
+                ),
+            );
     };
-    xhr.onerror = () => reject(new Error("上传失败，检查网络后重试。"));
+    xhr.onerror = () =>
+        reject(new Error(t("上传失败，检查网络后重试。")));
     xhr.send(form);
 
     try {
@@ -404,12 +435,12 @@ async function uploadFiles(files: File[]) {
         progress.value = 100;
         await refreshAll();
         if (result.data[0]) detailImage.value = result.data[0];
-        notify(`已上传 ${result.data.length} 张图片。`);
+        notify(t("已上传 {count} 张图片。", { count: result.data.length }));
         if (result.errors.length)
-            notify(result.errors[0] || "部分文件没有上传。", "error");
+            notify(result.errors[0] || t("部分文件没有上传。"), "error");
     } catch (reason) {
         notify(
-            reason instanceof Error ? reason.message : "上传失败。",
+            reason instanceof Error ? reason.message : t("上传失败。"),
             "error",
         );
     } finally {
@@ -424,7 +455,7 @@ async function uploadFiles(files: File[]) {
 async function copy(text: string) {
     try {
         await navigator.clipboard.writeText(text);
-        notify("已复制到剪贴板。");
+        notify(t("已复制到剪贴板。"));
         return;
     } catch {
         const field = document.createElement("textarea");
@@ -436,7 +467,7 @@ async function copy(text: string) {
         const copied = document.execCommand("copy");
         field.remove();
         notify(
-            copied ? "已复制到剪贴板。" : "浏览器没有允许复制，请手动选择。",
+            copied ? t("已复制到剪贴板。") : t("浏览器没有允许复制，请手动选择。"),
             copied ? "ok" : "error",
         );
     }
@@ -468,7 +499,9 @@ async function deleteSelected() {
     if (!selected.value.length) return;
     if (
         !window.confirm(
-            `删除选中的 ${selected.value.length} 张图片？原图会从磁盘移除。`,
+            t("删除选中的 {count} 张图片？原图会从磁盘移除。", {
+                count: selected.value.length,
+            }),
         )
     )
         return;
@@ -477,12 +510,12 @@ async function deleteSelected() {
             method: "POST",
             body: { ids: selected.value },
         });
-        notify(`已删除 ${selected.value.length} 张图片。`);
+        notify(t("已删除 {count} 张图片。", { count: selected.value.length }));
         selected.value = [];
         detailImage.value = null;
         await refreshAll();
     } catch (reason) {
-        notify(apiMessage(reason, "删除失败。"), "error");
+        notify(apiMessage(reason, t("删除失败。")), "error");
     }
 }
 
@@ -497,11 +530,11 @@ async function moveSelected(event: Event) {
                 albumId: value === "none" ? null : value,
             },
         });
-        notify("图片已移动到相册。");
+        notify(t("图片已移动到相册。"));
         selected.value = [];
         await refreshAll();
     } catch (reason) {
-        notify(apiMessage(reason, "移动失败。"), "error");
+        notify(apiMessage(reason, t("移动失败。")), "error");
     }
     (event.target as HTMLSelectElement).value = "";
 }
@@ -519,58 +552,64 @@ async function saveImage(patch: { name?: string; albumId?: string | null }) {
         if (index >= 0) images.value[index] = updated;
         detailImage.value = updated;
         await loadAlbums();
-        notify("已保存。");
+        notify(t("已保存。"));
     } catch (reason) {
-        notify(apiMessage(reason, "保存失败。"), "error");
+        notify(apiMessage(reason, t("保存失败。")), "error");
     }
 }
 
 async function deleteCurrent() {
     if (!detailImage.value) return;
-    if (!window.confirm("删除这张图片？原图会从磁盘移除。")) return;
+    if (!window.confirm(t("删除这张图片？原图会从磁盘移除。"))) return;
     try {
         await $fetch(`/api/images/${detailImage.value.id}`, {
             method: "DELETE",
         });
         detailImage.value = null;
         selected.value = [];
-        notify("图片已删除。");
+        notify(t("图片已删除。"));
         await refreshAll();
     } catch (reason) {
-        notify(apiMessage(reason, "删除失败。"), "error");
+        notify(apiMessage(reason, t("删除失败。")), "error");
     }
 }
 
 async function createAlbum(name: string) {
     try {
         await $fetch("/api/albums", { method: "POST", body: { name } });
-        notify(`已创建相册「${name}」。`);
+        notify(t("已创建相册「{name}」。", { name }));
         await Promise.all([loadAlbums(), loadStats()]);
     } catch (reason) {
-        notify(apiMessage(reason, "创建相册失败。"), "error");
+        notify(apiMessage(reason, t("创建相册失败。")), "error");
     }
 }
 
 async function renameAlbum(id: string, name: string) {
     try {
         await $fetch(`/api/albums/${id}`, { method: "PATCH", body: { name } });
-        notify("相册已重命名。");
+        notify(t("相册已重命名。"));
         await loadAlbums();
     } catch (reason) {
-        notify(apiMessage(reason, "重命名失败。"), "error");
+        notify(apiMessage(reason, t("重命名失败。")), "error");
     }
 }
 
 async function deleteAlbum(album: AlbumView) {
-    if (!window.confirm(`删除相册「${album.name}」？里面的图片会移到未分类。`))
+    if (
+        !window.confirm(
+            t("删除相册「{name}」？里面的图片会移到未分类。", {
+                name: album.name,
+            }),
+        )
+    )
         return;
     try {
         await $fetch(`/api/albums/${album.id}`, { method: "DELETE" });
-        notify("相册已删除，图片已移到未分类。");
+        notify(t("相册已删除，图片已移到未分类。"));
         if (activeAlbum.value === album.id) activeAlbum.value = "all";
         await refreshAll();
     } catch (reason) {
-        notify(apiMessage(reason, "删除相册失败。"), "error");
+        notify(apiMessage(reason, t("删除相册失败。")), "error");
     }
 }
 
@@ -581,89 +620,99 @@ async function createToken(name: string) {
             body: { name },
         });
         freshToken.value = result.token;
-        notify("令牌已创建，复制后关闭提示。");
+        notify(t("令牌已创建，复制后关闭提示。"));
         await Promise.all([loadTokens(), loadStats()]);
     } catch (reason) {
-        notify(apiMessage(reason, "创建令牌失败。"), "error");
+        notify(apiMessage(reason, t("创建令牌失败。")), "error");
     }
 }
 
 async function revokeToken(token: TokenView) {
-    if (!window.confirm(`撤销令牌「${token.name}」？使用它的脚本会立即失效。`))
+    if (
+        !window.confirm(
+            t("撤销令牌「{name}」？使用它的脚本会立即失效。", {
+                name: token.name,
+            }),
+        )
+    )
         return;
     try {
         await $fetch(`/api/tokens/${token.id}`, { method: "DELETE" });
-        notify("令牌已撤销。");
+        notify(t("令牌已撤销。"));
         await Promise.all([loadTokens(), loadStats()]);
     } catch (reason) {
-        notify(apiMessage(reason, "撤销失败。"), "error");
+        notify(apiMessage(reason, t("撤销失败。")), "error");
     }
 }
 
 async function createUser(payload: Record<string, unknown>) {
     try {
         await $fetch("/api/users", { method: "POST", body: payload });
-        notify("用户已创建。");
+        notify(t("用户已创建。"));
         usersPanel.value?.reset();
         await Promise.all([loadUsers(), loadStats()]);
     } catch (reason) {
-        notify(apiMessage(reason, "创建用户失败。"), "error");
+        notify(apiMessage(reason, t("创建用户失败。")), "error");
     }
 }
 
 async function updateUser(id: string, payload: Record<string, unknown>) {
     try {
         await $fetch(`/api/users/${id}`, { method: "PATCH", body: payload });
-        notify("用户已保存。");
+        notify(t("用户已保存。"));
         usersPanel.value?.reset();
         await Promise.all([loadUsers(), loadStats()]);
         if (id === currentUser.value?.id) await session.refresh();
     } catch (reason) {
-        notify(apiMessage(reason, "保存用户失败。"), "error");
+        notify(apiMessage(reason, t("保存用户失败。")), "error");
     }
 }
 
 async function deleteUser(user: UserView) {
-    if (!window.confirm(`删除用户 @${user.username}？`)) return;
+    if (!window.confirm(t("删除用户 @{username}？", { username: user.username })))
+        return;
     try {
         await $fetch(`/api/users/${user.id}`, { method: "DELETE" });
-        notify("用户已删除。");
+        notify(t("用户已删除。"));
         await Promise.all([loadUsers(), loadStats()]);
     } catch (reason) {
-        notify(apiMessage(reason, "删除用户失败。"), "error");
+        notify(apiMessage(reason, t("删除用户失败。")), "error");
     }
 }
 
 async function createStrategy(payload: Record<string, unknown>) {
     try {
         await $fetch("/api/storage", { method: "POST", body: payload });
-        notify("存储策略已创建。");
+        notify(t("存储策略已创建。"));
         storagePanel.value?.reset();
         await Promise.all([loadStrategies(), loadStats()]);
     } catch (reason) {
-        notify(apiMessage(reason, "创建存储策略失败。"), "error");
+        notify(apiMessage(reason, t("创建存储策略失败。")), "error");
     }
 }
 
 async function updateStrategy(id: string, payload: Record<string, unknown>) {
     try {
         await $fetch(`/api/storage/${id}`, { method: "PATCH", body: payload });
-        notify("存储策略已保存。");
+        notify(t("存储策略已保存。"));
         storagePanel.value?.reset();
         await Promise.all([loadStrategies(), loadSettings()]);
     } catch (reason) {
-        notify(apiMessage(reason, "保存存储策略失败。"), "error");
+        notify(apiMessage(reason, t("保存存储策略失败。")), "error");
     }
 }
 
 async function deleteStrategy(strategy: StorageStrategyView) {
-    if (!window.confirm(`删除存储策略「${strategy.name}」？`)) return;
+    if (
+        !window.confirm(t("删除存储策略「{name}」？", { name: strategy.name }))
+    )
+        return;
     try {
         await $fetch(`/api/storage/${strategy.id}`, { method: "DELETE" });
-        notify("存储策略已删除。");
+        notify(t("存储策略已删除。"));
         await Promise.all([loadStrategies(), loadStats()]);
     } catch (reason) {
-        notify(apiMessage(reason, "删除存储策略失败。"), "error");
+        notify(apiMessage(reason, t("删除存储策略失败。")), "error");
     }
 }
 
@@ -673,11 +722,11 @@ async function setDefaultStrategy(strategy: StorageStrategyView) {
             method: "PATCH",
             body: { storageId: strategy.id },
         });
-        notify(`默认存储已切换为「${strategy.name}」。`);
+        notify(t("默认存储已切换为「{name}」。", { name: strategy.name }));
         await Promise.all([loadStrategies(), loadSettings()]);
         await session.refresh();
     } catch (reason) {
-        notify(apiMessage(reason, "切换默认存储失败。"), "error");
+        notify(apiMessage(reason, t("切换默认存储失败。")), "error");
     }
 }
 
@@ -689,20 +738,20 @@ async function saveSettings(payload: Record<string, unknown>) {
         });
         siteInfo.value = await $fetch<SiteView>("/api/site");
         optionsInfo.value = await $fetch<UploadOptions>("/api/options");
-        notify("设置已保存。");
+        notify(t("设置已保存。"));
         await Promise.all([loadStrategies(), session.refresh()]);
     } catch (reason) {
-        notify(apiMessage(reason, "保存设置失败。"), "error");
+        notify(apiMessage(reason, t("保存设置失败。")), "error");
     }
 }
 
 async function changePassword(payload: { current: string; next: string }) {
     try {
         await $fetch("/api/auth/password", { method: "POST", body: payload });
-        notify("密码已更新。");
+        notify(t("密码已更新。"));
         await session.refresh();
     } catch (reason) {
-        notify(apiMessage(reason, "修改密码失败。"), "error");
+        notify(apiMessage(reason, t("修改密码失败。")), "error");
     }
 }
 
@@ -712,11 +761,11 @@ async function updateProfile(payload: {
 }) {
     try {
         await $fetch("/api/auth/profile", { method: "PATCH", body: payload });
-        notify("资料已保存。");
+        notify(t("资料已保存。"));
         await session.refresh();
         if (isAdmin.value) await loadUsers();
     } catch (reason) {
-        notify(apiMessage(reason, "保存资料失败。"), "error");
+        notify(apiMessage(reason, t("保存资料失败。")), "error");
     }
 }
 
@@ -727,11 +776,11 @@ async function uploadAvatar(file: File) {
         const form = new FormData();
         form.append("file", file, file.name);
         await $fetch("/api/auth/avatar", { method: "POST", body: form });
-        notify("头像已更新。");
+        notify(t("头像已更新。"));
         await session.refresh();
         if (isAdmin.value) await loadUsers();
     } catch (reason) {
-        notify(apiMessage(reason, "头像上传失败。"), "error");
+        notify(apiMessage(reason, t("头像上传失败。")), "error");
     } finally {
         avatarBusy.value = false;
     }
@@ -742,11 +791,11 @@ async function removeAvatar() {
     avatarBusy.value = true;
     try {
         await $fetch("/api/auth/avatar", { method: "DELETE" });
-        notify("头像已移除。");
+        notify(t("头像已移除。"));
         await session.refresh();
         if (isAdmin.value) await loadUsers();
     } catch (reason) {
-        notify(apiMessage(reason, "移除头像失败。"), "error");
+        notify(apiMessage(reason, t("移除头像失败。")), "error");
     } finally {
         avatarBusy.value = false;
     }
@@ -800,7 +849,7 @@ function changePage(delta: number) {
                         type="button"
                         @click="refreshCurrent"
                     >
-                        刷新
+                        {{ t("刷新") }}
                     </button>
                 </div>
                 <label v-if="activeView === 'library'" class="console-search">
@@ -818,20 +867,20 @@ function changePage(delta: number) {
                         v-model="search"
                         class="c-input"
                         type="search"
-                        placeholder="搜索文件名"
-                        aria-label="搜索文件名"
+                        :placeholder="t('搜索文件名')"
+                        :aria-label="t('搜索文件名')"
                     />
                 </label>
             </header>
 
             <p v-if="defaultPassword" class="console-notice">
-                当前账号仍在使用初始密码。
+                {{ t("当前账号仍在使用初始密码。") }}
                 <button
                     class="link-button"
                     type="button"
                     @click="navigate('account')"
                 >
-                    去账户修改 →
+                    {{ t("去账户修改") }} →
                 </button>
             </p>
 
@@ -866,7 +915,7 @@ function changePage(delta: number) {
                             type="button"
                             @click="selected = images.map((image) => image.id)"
                         >
-                            全选本页
+                            {{ t("全选本页") }}
                         </button>
                         <button
                             class="c-btn c-btn--sm"
@@ -874,13 +923,13 @@ function changePage(delta: number) {
                             :disabled="!selected.length"
                             @click="clearSelection"
                         >
-                            取消选择
+                            {{ t("取消选择") }}
                         </button>
                         <label class="c-field" style="min-width: 160px">
                             <select
                                 class="c-select"
                                 :value="order"
-                                aria-label="排序"
+                                :aria-label="t('排序')"
                                 @change="
                                     order = ($event.target as HTMLSelectElement)
                                         .value as 'new' | 'old';
@@ -888,36 +937,39 @@ function changePage(delta: number) {
                                     loadLibrary();
                                 "
                             >
-                                <option value="new">最新优先</option>
-                                <option value="old">最早优先</option>
+                                <option value="new">{{ t("最新优先") }}</option>
+                                <option value="old">{{ t("最早优先") }}</option>
                             </select>
                         </label>
                         <span class="console-toolbar__spacer" />
-                        <span class="console-toolbar__count"
-                            >{{ total }} 张 · 第 {{ page }} /
-                            {{ totalPages }} 页</span
-                        >
+                        <span class="console-toolbar__count">{{
+                            t("共 {total} 张 · 第 {page} / {pages} 页", {
+                                total,
+                                page,
+                                pages: totalPages,
+                            })
+                        }}</span>
                     </div>
 
                     <div v-if="selected.length" class="console-bulkbar">
-                        <span class="c-chip c-chip--ok"
-                            >已选 {{ selected.length }} 张</span
-                        >
+                        <span class="c-chip c-chip--ok">{{
+                            t("已选 {count} 张", { count: selected.length })
+                        }}</span>
                         <button
                             class="c-btn c-btn--sm"
                             type="button"
                             @click="copySelected"
                         >
-                            复制直链
+                            {{ t("复制直链") }}
                         </button>
                         <select
                             class="c-select"
                             style="width: 160px"
-                            aria-label="移动到相册"
+                            :aria-label="t('移动到相册')"
                             @change="moveSelected"
                         >
-                            <option value="">移到相册…</option>
-                            <option value="none">未分类</option>
+                            <option value="">{{ t("移到相册…") }}</option>
+                            <option value="none">{{ t("未分类") }}</option>
                             <option
                                 v-for="album in albums"
                                 :key="album.id"
@@ -931,13 +983,13 @@ function changePage(delta: number) {
                             type="button"
                             @click="deleteSelected"
                         >
-                            删除选中
+                            {{ t("删除选中") }}
                         </button>
                     </div>
 
                     <div v-if="loading" class="console-empty">
-                        <h2>正在读取磁盘…</h2>
-                        <p>列出文件、缩略图和相册。</p>
+                        <h2>{{ t("正在读取磁盘…") }}</h2>
+                        <p>{{ t("列出文件、缩略图和相册。") }}</p>
                     </div>
 
                     <div v-else-if="images.length" class="console-gallery">
@@ -956,15 +1008,19 @@ function changePage(delta: number) {
                         <h2>
                             {{
                                 search || activeAlbum !== "all"
-                                    ? "这里还没有图片"
-                                    : "把第一张图片拖进来"
+                                    ? t("这里还没有图片")
+                                    : t("把第一张图片拖进来")
                             }}
                         </h2>
                         <p>
                             {{
                                 search || activeAlbum !== "all"
-                                    ? "换个搜索词或相册，或者把图片拖到上面的上传区。"
-                                    : "拖入、粘贴或点击上传。原图、缩略图和直链会一起准备好。"
+                                    ? t(
+                                          "换个搜索词或相册，或者把图片拖到上面的上传区。",
+                                      )
+                                    : t(
+                                          "拖入、粘贴或点击上传。原图、缩略图和直链会一起准备好。",
+                                      )
                             }}
                         </p>
                     </div>
@@ -976,18 +1032,21 @@ function changePage(delta: number) {
                             :disabled="page <= 1"
                             @click="changePage(-1)"
                         >
-                            上一页
+                            {{ t("上一页") }}
                         </button>
-                        <span class="console-toolbar__count"
-                            >第 {{ page }} / {{ totalPages }} 页</span
-                        >
+                        <span class="console-toolbar__count">{{
+                            t("第 {page} / {pages} 页", {
+                                page,
+                                pages: totalPages,
+                            })
+                        }}</span>
                         <button
                             class="c-btn c-btn--sm"
                             type="button"
                             :disabled="page >= totalPages"
                             @click="changePage(1)"
                         >
-                            下一页
+                            {{ t("下一页") }}
                         </button>
                     </div>
                 </div>

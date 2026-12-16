@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
     ? body.ids.filter((id): id is string => typeof id === "string")
     : [];
   if (ids.length === 0)
-    throw createError({ statusCode: 400, statusMessage: "至少选择一张图片。" });
+    throw createError({ statusCode: 400, statusMessage: eventT(event, "至少选择一张图片。") });
   const albumId =
     typeof body?.albumId === "string" && body.albumId !== "none"
       ? body.albumId
@@ -20,11 +20,11 @@ export default defineEventHandler(async (event) => {
     if (albumId) {
       const album = db.albums.find((item) => item.id === albumId);
       if (!album)
-        throw createError({ statusCode: 400, statusMessage: "相册不存在。" });
+        throw createError({ statusCode: 400, statusMessage: eventT(event, "相册不存在。") });
       if (user.role !== "admin" && album.userId !== user.id)
         throw createError({
           statusCode: 403,
-          statusMessage: "相册不属于当前用户。",
+          statusMessage: eventT(event, "相册不属于当前用户。"),
         });
     }
     let count = 0;

@@ -19,7 +19,7 @@ export function formatSettings(database: Database) {
   const storage = database.strategies.find(
     (strategy) => strategy.id === database.settings.storageId,
   );
-  return { ...database.settings, storageName: storage?.name || "本地磁盘" };
+  return { ...database.settings, storageName: storage?.name || "Local disk" };
 }
 
 export function userView(
@@ -43,7 +43,7 @@ export function userView(
     active: user.active,
     quotaBytes: user.quotaBytes,
     storageId: user.storageId,
-    storageName: (storage || defaultStorage)?.name || "本地磁盘",
+    storageName: (storage || defaultStorage)?.name || "Local disk",
     createdAt: user.createdAt,
     lastLoginAt: user.lastLoginAt,
     imageCount: images.length,

@@ -2,6 +2,7 @@
 import "~/assets/app.css";
 import type { SessionView, SiteView } from "~~/shared/types";
 
+const { t } = useI18n();
 const route = useRoute();
 const username = ref("admin");
 const password = ref("");
@@ -28,7 +29,7 @@ const next = computed(() => {
 });
 
 useHead({
-  title: () => `登录 ${siteName.value}`,
+  title: () => t("登录 {site}", { site: siteName.value }),
   bodyAttrs: { class: "console-body" },
 });
 
@@ -36,11 +37,11 @@ async function submit() {
   if (busy.value) return;
   error.value = "";
   if (!username.value.trim()) {
-    error.value = "输入用户名。";
+    error.value = t("输入用户名。");
     return;
   }
   if (!password.value) {
-    error.value = "输入密码。";
+    error.value = t("输入密码。");
     return;
   }
   busy.value = true;
@@ -51,7 +52,7 @@ async function submit() {
     });
     await navigateTo(next.value);
   } catch (reason: unknown) {
-    error.value = apiMessage(reason, "账号或密码不正确。");
+    error.value = apiMessage(reason, t("账号或密码不正确。"));
   } finally {
     busy.value = false;
   }
@@ -79,42 +80,41 @@ function apiMessage(reason: unknown, fallback: string): string {
       <a class="console-brand" href="/">
         <span class="console-brand__mark">V</span>
         <span class="console-brand__name"
-          >{{ siteName }} <small>self-hosted image host</small></span
+          >{{ siteName }} <small>{{ t("self-hosted image host") }}</small></span
         >
       </a>
 
       <div class="console-login__copy">
-        <p class="console-login__eyebrow">SELF-HOSTED IMAGE HOST</p>
-        <h1>
-          登录 <span>{{ siteName }}</span
-          ><br />控制台。
-        </h1>
+        <p class="console-login__eyebrow">{{ t("SELF-HOSTED IMAGE HOST") }}</p>
+        <h1>{{ t("登录 {site} 控制台。", { site: siteName }) }}</h1>
         <p>
           {{
             site?.description ||
-            "管理图片、相册、用户、存储策略和站点设置。原图、缩略图与直链都留在自己的磁盘上。"
+            t(
+              "管理图片、相册、用户、存储策略和站点设置。原图、缩略图与直链都留在自己的磁盘上。",
+            )
           }}
         </p>
 
         <div class="login-preview" aria-hidden="true">
           <div class="login-preview__bar">
             <i /><i /><i />
-            <span>localhost:3000 / 概览</span>
+            <span>{{ t("localhost:3000 / 概览") }}</span>
           </div>
           <div class="login-preview__body">
             <div class="login-preview__side">
-              <span class="is-on">概览</span>
-              <span>图片</span>
-              <span>相册</span>
-              <span>用户</span>
-              <span>存储</span>
-              <span>设置</span>
+              <span class="is-on">{{ t("概览") }}</span>
+              <span>{{ t("图片") }}</span>
+              <span>{{ t("相册") }}</span>
+              <span>{{ t("用户") }}</span>
+              <span>{{ t("存储") }}</span>
+              <span>{{ t("设置") }}</span>
             </div>
             <div class="login-preview__main">
               <div class="login-preview__stats">
-                <span><b>128</b>图片</span>
-                <span><b>12</b>相册</span>
-                <span><b>3</b>用户</span>
+                <span><b>128</b>{{ t("图片") }}</span>
+                <span><b>12</b>{{ t("相册") }}</span>
+                <span><b>3</b>{{ t("用户") }}</span>
               </div>
               <div class="login-preview__thumbs">
                 <img src="/demo/lx-06-640.webp" alt="" />
@@ -135,17 +135,18 @@ function apiMessage(reason: unknown, fallback: string): string {
           :href="developer.url"
           target="_blank"
           rel="noopener noreferrer"
-          >开发者 {{ developer.name }}</a
+          >{{ t("开发者 {name}", { name: developer.name }) }}</a
         >
+        <LocaleSwitch />
       </div>
     </section>
 
     <section class="console-login__panel" aria-labelledby="login-title">
       <form class="login-form" @submit.prevent="submit">
         <div class="login-form__head">
-          <p class="console-login__eyebrow">CONSOLE ACCESS</p>
-          <h2 id="login-title">账号登录</h2>
-          <p>用管理员创建的账号进入控制台。</p>
+          <p class="console-login__eyebrow">{{ t("CONSOLE ACCESS") }}</p>
+          <h2 id="login-title">{{ t("账号登录") }}</h2>
+          <p>{{ t("用管理员创建的账号进入控制台。") }}</p>
         </div>
 
         <p v-if="error" class="login-form__error" role="alert">
@@ -153,7 +154,7 @@ function apiMessage(reason: unknown, fallback: string): string {
         </p>
 
         <label class="c-field">
-          <span class="c-label">用户名</span>
+          <span class="c-label">{{ t("用户名") }}</span>
           <input
             v-model="username"
             class="c-input"
@@ -168,14 +169,14 @@ function apiMessage(reason: unknown, fallback: string): string {
         </label>
 
         <label class="c-field">
-          <span class="c-label">密码</span>
+          <span class="c-label">{{ t("密码") }}</span>
           <input
             v-model="password"
             class="c-input"
             type="password"
             autocomplete="current-password"
             required
-            placeholder="输入密码"
+            :placeholder="t('输入密码')"
           />
         </label>
 
@@ -184,14 +185,15 @@ function apiMessage(reason: unknown, fallback: string): string {
           type="submit"
           :disabled="busy"
         >
-          {{ busy ? "正在验证…" : "进入控制台" }}
+          {{ busy ? t("正在验证…") : t("进入控制台") }}
         </button>
 
         <p class="login-form__hint">
-          初始管理员为 <code>admin</code>，密码来自
-          <code>.env</code> 的
-          <code>VANTAPIX_ADMIN_PASSWORD</code
-          >。首次登录后点侧栏的“账户”修改。
+          {{
+            t(
+              "初始管理员为 admin，密码来自 .env 中的 VANTAPIX_ADMIN_PASSWORD；首次登录后请在“账户”页面修改。",
+            )
+          }}
         </p>
 
         <div class="login-form__foot">
@@ -199,8 +201,8 @@ function apiMessage(reason: unknown, fallback: string): string {
           <span v-if="site?.icp">{{ site.icp }}</span>
           <span v-else>{{
             site?.storageMode === "netlify"
-              ? "Netlify · Blobs"
-              : "自托管 · 本地磁盘"
+              ? t("Netlify · Blobs")
+              : t("自托管 · 本地磁盘")
           }}</span>
         </div>
       </form>

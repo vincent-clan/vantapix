@@ -11,6 +11,8 @@ Developer: [Vincent-the-gamer](https://github.com/Vincent-the-gamer)
 
 [![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/vincent-clan/vantapix)
 
+Documentation: [`docs/index.html`](./docs/index.html) (English) · [`docs/zh/index.html`](./docs/zh/index.html) (Chinese).
+
 ## What works
 
 - Login with a username and password. A default administrator is seeded on the first boot from `.env`.
@@ -25,6 +27,7 @@ Developer: [Vincent-the-gamer](https://github.com/Vincent-the-gamer)
 - Two storage modes: local disk (multiple directory strategies with optional public base URLs) and Netlify Blobs (one default site-scoped store).
 - Local JSON metadata; no database service. On Netlify the same `db.json` lives in Netlify Blobs with conditional writes.
 - Developer information in the login page, console sidebar and About panel.
+- English and Simplified Chinese interface: switch with the language control on the login page, console sidebar and legal pages. The selected locale is stored in `vantapix_locale`; without it the app follows `Accept-Language`. Console messages and API errors use the same locale.
 
 ## Requirements
 
@@ -41,7 +44,7 @@ bun install
 bun run dev
 ```
 
-Open `http://localhost:3000`. It is the login page. The default account is `admin`; the initial password is `VANTAPIX_ADMIN_PASSWORD` (the example uses `vantapix-demo`). Change it after the first login from the sidebar “账户” page.
+Open `http://localhost:3000`. It is the login page. The default account is `admin`; the initial password is `VANTAPIX_ADMIN_PASSWORD` (the example uses `vantapix-demo`). Change it after the first login from the Account page in the sidebar.
 
 Build and run:
 
@@ -85,9 +88,9 @@ If `db.json` has no users, the server creates one administrator:
 - password: `VANTAPIX_ADMIN_PASSWORD` (default `vantapix-demo`)
 - role: `admin`, unlimited quota, default storage strategy
 
-The initial password is hashed with scrypt. Changing `.env` later does not rewrite an existing account password; use “账户” after login, or an administrator can reset the password from the Users page.
+The initial password is hashed with scrypt. Changing `.env` later does not rewrite an existing account password; use the Account page after login, or an administrator can reset the password from the Users page.
 
-The default local strategy is `本地磁盘`, with its root at `.data/uploads`. It can be edited, or extra local directories can be added under “存储策略”. A user without a strategy uses the current default strategy.
+The default local strategy is `Local disk`, with its root at `.data/uploads`. It can be edited, or extra local directories can be added under Storage strategies. A user without a strategy uses the current default strategy.
 
 In Netlify mode the default strategy is `Netlify Blobs` with the `uploads` prefix. It is created automatically on the first request; no filesystem directory is used.
 
@@ -117,13 +120,13 @@ In Netlify mode the default strategy is `Netlify Blobs` with the `uploads` prefi
   <other-strategy-root>/   any additional local strategy
 ```
 
-Back up by copying `.data` and every additional strategy directory. Restore by putting them back and restarting the process. Deleting an image removes both files and its metadata; deleting an album moves its images to “未分类”.
+Back up by copying `.data` and every additional strategy directory. Restore by putting them back and restarting the process. Deleting an image removes both files and its metadata; deleting an album moves its images to Uncategorized.
 
 On Netlify the same data lives in Netlify Blobs instead: `db.json`, `uploads/<id>.<ext>`, `uploads/<id>-thumb.webp` and `avatars/<name>.webp`. The store is scoped to the Netlify site and survives deploys; local `.data` and Netlify Blobs are separate stores. Use the Netlify Blobs API if you need to export a backup.
 
 ## API
 
-Create a token in the console under “API 令牌”. A token uploads as its owner and uses that user’s storage strategy and quota.
+Create a token in the console under API tokens. A token uploads as its owner and uses that user’s storage strategy and quota.
 
 ```bash
 curl -X POST http://localhost:3000/api/images/upload \

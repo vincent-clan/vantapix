@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { translate, type Locale } from "~~/shared/i18n";
 import { mkdir, rm, stat, writeFile } from "node:fs/promises";
 import type { Stats } from "node:fs";
 import { join, sep } from "node:path";
@@ -92,6 +93,7 @@ export interface SaveImageOptions {
   userId: string;
   strategy: StorageStrategyRecord;
   settings: SettingsRecord;
+  locale?: Locale;
 }
 
 export async function saveImage(
@@ -109,7 +111,11 @@ export async function saveImage(
   } catch {
     throw createError({
       statusCode: 415,
-      statusMessage: `${file.filename}: 无法读取这张图片。`,
+      statusMessage: translate(
+        options.locale ?? "en",
+        "{file}: 无法读取这张图片。",
+        { file: file.filename },
+      ),
     });
   }
 
@@ -121,13 +127,21 @@ export async function saveImage(
   ) {
     throw createError({
       statusCode: 415,
-      statusMessage: `${file.filename}: 不支持的图片格式。`,
+      statusMessage: translate(
+        options.locale ?? "en",
+        "{file}: 不支持的图片格式。",
+        { file: file.filename },
+      ),
     });
   }
   if (!metadata.width || !metadata.height) {
     throw createError({
       statusCode: 415,
-      statusMessage: `${file.filename}: 图片缺少可读取的尺寸。`,
+      statusMessage: translate(
+        options.locale ?? "en",
+        "{file}: 图片缺少可读取的尺寸。",
+        { file: file.filename },
+      ),
     });
   }
 
@@ -158,7 +172,11 @@ export async function saveImage(
   } catch (error) {
     throw createError({
       statusCode: 415,
-      statusMessage: `${file.filename}: 图片无法生成缩略图。`,
+      statusMessage: translate(
+        options.locale ?? "en",
+        "{file}: 图片无法生成缩略图。",
+        { file: file.filename },
+      ),
       cause: error,
     });
   }
@@ -178,7 +196,11 @@ export async function saveImage(
       ]);
       throw createError({
         statusCode: 500,
-        statusMessage: `${file.filename}: 写入 Netlify Blobs 失败。`,
+        statusMessage: translate(
+          options.locale ?? "en",
+          "{file}: 写入 Netlify Blobs 失败。",
+          { file: file.filename },
+        ),
         cause: error,
       });
     }
@@ -197,7 +219,11 @@ export async function saveImage(
       ]);
       throw createError({
         statusCode: 500,
-        statusMessage: `${file.filename}: 保存图片失败。`,
+        statusMessage: translate(
+          options.locale ?? "en",
+          "{file}: 保存图片失败。",
+          { file: file.filename },
+        ),
         cause: error,
       });
     }
@@ -257,7 +283,10 @@ export async function resolveImageFile(
     !name ||
     !/^[A-Za-z0-9_-]{8,100}(-thumb)?\.(jpg|jpeg|png|webp|gif|avif)$/.test(name)
   ) {
-    throw createError({ statusCode: 404, statusMessage: "图片不存在。" });
+    throw createError({
+      statusCode: 404,
+      statusMessage: eventT(event, "图片不存在。"),
+    });
   }
 
   const db = await readDatabase();
@@ -265,41 +294,62 @@ export async function resolveImageFile(
     (image) => image.filename === name || image.thumb === name,
   );
   if (!record)
-    throw createError({ statusCode: 404, statusMessage: "图片不存在。" });
+    throw createError({
+      statusCode: 404,
+      statusMessage: eventT(event, "图片不存在。"),
+    });
   const strategy =
     db.strategies.find((item) => item.id === record.storageId) ||
     db.strategies.find((item) => item.id === db.settings.storageId) ||
     db.strategies[0];
   if (!strategy)
-    throw createError({ statusCode: 404, statusMessage: "图片不存在。" });
+    throw createError({
+      statusCode: 404,
+      statusMessage: eventT(event, "图片不存在。"),
+    });
 
   if (isNetlifyMode()) {
     const key = blobImageKey(strategy.root, name);
     if (!withBody) {
       const size = await readBlobSize(key);
       if (size === null)
-        throw createError({ statusCode: 404, statusMessage: "图片不存在。" });
+        throw createError({
+      statusCode: 404,
+      statusMessage: eventT(event, "图片不存在。"),
+    });
       return { name, size };
     }
     const data = await readBlobBuffer(key);
     if (!data)
-      throw createError({ statusCode: 404, statusMessage: "图片不存在。" });
+      throw createError({
+      statusCode: 404,
+      statusMessage: eventT(event, "图片不存在。"),
+    });
     return { name, size: data.byteLength, data };
   }
 
   const root = strategyRootPath(strategy);
   const path = join(root, name);
   if (!path.startsWith(root + sep)) {
-    throw createError({ statusCode: 404, statusMessage: "图片不存在。" });
+    throw createError({
+      statusCode: 404,
+      statusMessage: eventT(event, "图片不存在。"),
+    });
   }
 
   let info: Stats;
   try {
     info = await stat(path);
   } catch {
-    throw createError({ statusCode: 404, statusMessage: "图片不存在。" });
+    throw createError({
+      statusCode: 404,
+      statusMessage: eventT(event, "图片不存在。"),
+    });
   }
   if (!info.isFile())
-    throw createError({ statusCode: 404, statusMessage: "图片不存在。" });
+    throw createError({
+      statusCode: 404,
+      statusMessage: eventT(event, "图片不存在。"),
+    });
   return { name, size: info.size, path };
 }

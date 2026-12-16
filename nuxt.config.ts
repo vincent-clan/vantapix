@@ -4,7 +4,7 @@ export default defineNuxtConfig({
   css: ["~/assets/app.css"],
   app: {
     head: {
-      htmlAttrs: { lang: "zh-CN" },
+      htmlAttrs: { lang: "en" },
       meta: [
         {
           name: "viewport",

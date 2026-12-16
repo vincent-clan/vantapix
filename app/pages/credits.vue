@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import "~/assets/app.css";
-const photos = [
+const { t } = useI18n();
+const photos: [string, string, string][] = [
   ["01", "1500530855697-b586d89ba3ee", "山谷公路"],
   ["02", "1501785888041-af3ef285b470", "高山湖泊"],
   ["03", "1470770841072-f978cf4d019e", "湖畔木屋"],
@@ -22,7 +23,7 @@ const photos = [
 ];
 
 useHead({
-  title: "图片来源 · Vantapix",
+  title: () => t("图片来源 · Vantapix"),
   bodyAttrs: { class: "console-body" },
 });
 </script>
@@ -33,22 +34,25 @@ useHead({
       <a class="console-brand" href="/"
         ><span class="console-brand__mark">V</span
         ><span class="console-brand__name"
-          >Vantapix <small>self-hosted image host</small></span
+          >Vantapix <small>{{ t("self-hosted image host") }}</small></span
         ></a
       >
-      <a class="legal-page__back" href="/">返回登录</a>
+      <LocaleSwitch />
+      <a class="legal-page__back" href="/">{{ t("返回登录") }}</a>
     </header>
 
     <article class="legal-page__body">
-      <h1>图片来源</h1>
+      <h1>{{ t("图片来源") }}</h1>
       <p>
-        登录页预览和示例图库里的 18 张照片来自
-        Unsplash，只作为图库、直链和嵌入界面的示例内容。它们不代表客户、用户或项目。照片版权属于各摄影师，使用受
-        Unsplash License 约束。
+        {{
+          t(
+            "登录页预览和示例图库里的 18 张照片来自 Unsplash，只作为图库、直链和嵌入界面的示例内容。它们不代表客户、用户或项目。照片版权属于各摄影师，使用受 Unsplash License 约束。",
+          )
+        }}
       </p>
       <ul class="credits-list">
         <li v-for="[number, id, subject] in photos" :key="id">
-          <span>{{ number }} · {{ subject }}</span>
+          <span>{{ number }} · {{ t(subject) }}</span>
           <a
             :href="`https://unsplash.com/photos/${id}`"
             target="_blank"
@@ -60,9 +64,9 @@ useHead({
     </article>
 
     <footer class="legal-page__foot">
-      <a href="/privacy">隐私</a>
-      <a href="/terms">条款</a>
-      <a href="/license">许可</a>
+      <a href="/privacy">{{ t("隐私") }}</a>
+      <a href="/terms">{{ t("条款") }}</a>
+      <a href="/license">{{ t("许可") }}</a>
     </footer>
   </main>
 </template>

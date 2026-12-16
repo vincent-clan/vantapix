@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ImageView } from "../../shared/types";
 
+const { t } = useI18n();
 const props = defineProps<{ image: ImageView; selected: boolean }>();
 const emit = defineEmits<{ open: []; toggle: []; copy: [text: string] }>();
 
@@ -12,7 +13,7 @@ const sizeLabel = computed(() => formatBytes(props.image.size));
     <button
       class="image-card__media"
       type="button"
-      :aria-label="`打开 ${image.name}`"
+      :aria-label="t('打开 {name}', { name: image.name })"
       @click="emit('open')"
     >
       <img
@@ -29,7 +30,11 @@ const sizeLabel = computed(() => formatBytes(props.image.size));
       class="image-card__check"
       type="button"
       :aria-pressed="selected"
-      :aria-label="selected ? `取消选择 ${image.name}` : `选择 ${image.name}`"
+      :aria-label="
+        selected
+          ? t('取消选择 {name}', { name: image.name })
+          : t('选择 {name}', { name: image.name })
+      "
       @click.stop="emit('toggle')"
     >
       <svg
@@ -49,7 +54,7 @@ const sizeLabel = computed(() => formatBytes(props.image.size));
     <button
       class="image-card__copy"
       type="button"
-      aria-label="复制直链"
+      :aria-label="t('复制直链')"
       @click.stop="emit('copy', image.url)"
     >
       <svg
@@ -62,7 +67,7 @@ const sizeLabel = computed(() => formatBytes(props.image.size));
         <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
         <path d="M3 10.5V3.5A1.5 1.5 0 0 1 4.5 2h6" />
       </svg>
-      直链
+      {{ t("直链") }}
     </button>
 
     <div class="image-card__bar">

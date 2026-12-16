@@ -21,7 +21,7 @@ export default defineEventHandler(async (event): Promise<SessionView> => {
             db.strategies.find(
               (strategy) =>
                 strategy.id === (user.storageId || db.settings.storageId),
-            )?.name || "本地磁盘",
+            )?.name || "Local disk",
         }
       : null,
     siteName: db.settings.siteName,

@@ -2,7 +2,7 @@ export default defineEventHandler(async (event) => {
   const { user } = await requireAuth(event);
   const id = getRouterParam(event, "id");
   if (!id)
-    throw createError({ statusCode: 400, statusMessage: "缺少令牌 id。" });
+    throw createError({ statusCode: 400, statusMessage: eventT(event, "缺少令牌 id。") });
 
   const removed = await mutateDatabase((db) => {
     const index = db.tokens.findIndex(
@@ -14,6 +14,6 @@ export default defineEventHandler(async (event) => {
     return true;
   });
   if (!removed)
-    throw createError({ statusCode: 404, statusMessage: "令牌不存在。" });
+    throw createError({ statusCode: 404, statusMessage: eventT(event, "令牌不存在。") });
   return { ok: true };
 });

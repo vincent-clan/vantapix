@@ -160,7 +160,7 @@ export async function requireAuth(event: H3Event): Promise<AuthContext> {
   if (!auth) {
     throw createError({
       statusCode: 401,
-      statusMessage: "Sign in or send a Bearer token.",
+      statusMessage: eventT(event, "Sign in or send a Bearer token."),
     });
   }
   return auth;
@@ -171,7 +171,7 @@ export async function requireAdmin(event: H3Event): Promise<AuthContext> {
   if (auth.user.role !== "admin") {
     throw createError({
       statusCode: 403,
-      statusMessage: "Only an administrator can do this.",
+      statusMessage: eventT(event, "Only an administrator can do this."),
     });
   }
   return auth;

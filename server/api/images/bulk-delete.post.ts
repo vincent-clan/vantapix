@@ -9,11 +9,11 @@ export default defineEventHandler(async (event) => {
     ? body.ids.filter((id): id is string => typeof id === "string")
     : [];
   if (ids.length === 0)
-    throw createError({ statusCode: 400, statusMessage: "至少选择一张图片。" });
+    throw createError({ statusCode: 400, statusMessage: eventT(event, "至少选择一张图片。") });
   if (ids.length > 100)
     throw createError({
       statusCode: 400,
-      statusMessage: "一次最多删除 100 张图片。",
+      statusMessage: eventT(event, "一次最多删除 100 张图片。"),
     });
 
   const db = await readDatabase();

@@ -11,6 +11,8 @@
 
 [![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/vincent-clan/vantapix)
 
+文档：[`docs/zh/index.html`](./docs/zh/index.html)（简体中文）· [`docs/index.html`](./docs/index.html)（英文）。
+
 ## 已完成的功能
 
 - 使用用户名和密码登录。首次启动时根据 `.env` 初始化一个默认管理员。
@@ -25,6 +27,7 @@
 - 两种存储模式：本地磁盘（多个独立目录策略与可选公开访问基础 URL）和 Netlify Blobs（默认单个站点级存储）。
 - 本地 JSON 元数据；无需数据库服务。Netlify 上同一份 `db.json` 存在 Netlify Blobs 中，并通过条件写避免并发覆盖。
 - 登录页、控制台侧边栏和“关于”面板中展示开发者信息。
+- 界面支持简体中文与英文：可在登录页、控制台侧栏和法律页面使用 `EN` / `中文` 控件切换语言；所选语言保存在 `vantapix_locale` Cookie 中，未设置时跟随浏览器的 `Accept-Language`。控制台提示与 API 错误使用同一语言。
 
 ## 环境要求
 

@@ -3,12 +3,12 @@ export default defineEventHandler(async (event) => {
   if (auth.kind !== "session") {
     throw createError({
       statusCode: 403,
-      statusMessage: "修改资料需要网页登录。",
+      statusMessage: eventT(event, "修改资料需要网页登录。"),
     });
   }
   const body = await readBody<Record<string, unknown>>(event).catch(() => null);
   if (!body) {
-    throw createError({ statusCode: 400, statusMessage: "Send a JSON object." });
+    throw createError({ statusCode: 400, statusMessage: eventT(event, "Send a JSON object.") });
   }
   const username =
     typeof body.username === "string"
@@ -24,17 +24,17 @@ export default defineEventHandler(async (event) => {
   ) {
     throw createError({
       statusCode: 400,
-      statusMessage: "用户名需为 3–32 位小写字母、数字、下划线、点或短横线。",
+      statusMessage: eventT(event, "用户名需为 3–32 位小写字母、数字、下划线、点或短横线。"),
     });
   }
   if (username === undefined && displayName === undefined) {
-    throw createError({ statusCode: 400, statusMessage: "没有需要保存的修改。" });
+    throw createError({ statusCode: 400, statusMessage: eventT(event, "没有需要保存的修改。") });
   }
 
   await mutateDatabase((db) => {
     const user = db.users.find((item) => item.id === auth.user.id);
     if (!user)
-      throw createError({ statusCode: 404, statusMessage: "用户不存在。" });
+      throw createError({ statusCode: 404, statusMessage: eventT(event, "用户不存在。") });
     const oldUsername = user.username;
     if (username !== undefined && username !== user.username) {
       if (
@@ -42,7 +42,7 @@ export default defineEventHandler(async (event) => {
           (item) => item.id !== user.id && item.username === username,
         )
       ) {
-        throw createError({ statusCode: 409, statusMessage: "用户名已经存在。" });
+        throw createError({ statusCode: 409, statusMessage: eventT(event, "用户名已经存在。") });
       }
       user.username = username;
     }

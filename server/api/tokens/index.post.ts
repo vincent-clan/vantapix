@@ -4,7 +4,7 @@ export default defineEventHandler(async (event) => {
   const name =
     typeof body?.name === "string" ? body.name.trim().slice(0, 48) : "";
   if (!name)
-    throw createError({ statusCode: 400, statusMessage: "给令牌起一个名字。" });
+    throw createError({ statusCode: 400, statusMessage: eventT(event, "给令牌起一个名字。") });
 
   const { token, record } = createApiToken(name, user.id);
   await mutateDatabase((db) => {

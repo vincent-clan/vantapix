@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { StorageStrategyView, UserRole, UserView } from "~~/shared/types";
 
+const { t, storageLabel } = useI18n();
 const props = defineProps<{
     users: UserView[];
     strategies: StorageStrategyView[];
@@ -24,7 +25,9 @@ const storageId = ref("");
 const formError = ref("");
 
 const title = computed(() =>
-    editing.value ? `编辑 @${editing.value.username}` : "新建用户",
+    editing.value
+        ? t("编辑 @{username}", { username: editing.value.username })
+        : t("新建用户"),
 );
 
 function reset() {
@@ -58,16 +61,17 @@ function submit() {
     formError.value = "";
     const cleanUsername = username.value.trim().toLowerCase();
     if (!/^[a-z0-9][a-z0-9_.-]{2,31}$/.test(cleanUsername)) {
-        formError.value =
-            "用户名需为 3–32 位小写字母、数字、下划线、点或短横线。";
+        formError.value = t(
+            "用户名需为 3–32 位小写字母、数字、下划线、点或短横线。",
+        );
         return;
     }
     if (!editing.value && password.value.length < 8) {
-        formError.value = "新用户密码至少 8 个字符。";
+        formError.value = t("新用户密码至少 8 个字符。");
         return;
     }
     if (editing.value && password.value && password.value.length < 8) {
-        formError.value = "新密码至少 8 个字符，留空表示不修改。";
+        formError.value = t("新密码至少 8 个字符，留空表示不修改。");
         return;
     }
     const quota =
@@ -75,7 +79,7 @@ function submit() {
             ? null
             : Math.round(Number(quotaMb.value) * MB);
     if (quota !== null && (!Number.isFinite(quota) || quota < 1)) {
-        formError.value = "配额填正数 MB，留空表示不限。";
+        formError.value = t("配额填正数 MB，留空表示不限。");
         return;
     }
     const payload: Record<string, unknown> = {
@@ -101,12 +105,14 @@ defineExpose({ reset });
     <section class="console-content" aria-labelledby="users-title">
         <div class="console-section-head">
             <div>
-                <h2 id="users-title">用户</h2>
+                <h2 id="users-title">{{ t("用户") }}</h2>
                 <p>
-                    创建账号、设置角色和存储配额。修改用户名后，该账号需用新用户名登录。
+                    {{ t("创建账号、设置角色和存储配额。修改用户名后，该账号需用新用户名登录。") }}
                 </p>
             </div>
-            <span class="console-count">{{ users.length }} 个账号</span>
+            <span class="console-count">{{
+                t("{count} 个账号", { count: users.length })
+            }}</span>
         </div>
 
         <form class="admin-form" @submit.prevent="submit">
@@ -118,7 +124,7 @@ defineExpose({ reset });
                     type="button"
                     @click="reset"
                 >
-                    取消编辑
+                    {{ t("取消编辑") }}
                 </button>
             </div>
             <p v-if="formError" class="form-error" role="alert">
@@ -127,65 +133,67 @@ defineExpose({ reset });
 
             <div class="form-grid form-grid--three">
                 <label class="c-field">
-                    <span class="c-label">用户名</span>
+                    <span class="c-label">{{ t("用户名") }}</span>
                     <input
                         v-model="username"
                         class="c-input"
                         autocomplete="off"
                         autocapitalize="none"
                         spellcheck="false"
-                        placeholder="例如 studio-1"
+                        :placeholder="t('例如 studio-1')"
                     />
                 </label>
                 <label class="c-field">
-                    <span class="c-label">显示名称</span>
+                    <span class="c-label">{{ t("显示名称") }}</span>
                     <input
                         v-model="displayName"
                         class="c-input"
                         autocomplete="off"
-                        placeholder="例如 设计组"
+                        :placeholder="t('例如 设计组')"
                     />
                 </label>
                 <label class="c-field">
                     <span class="c-label">{{
-                        editing ? "重置密码（可选）" : "初始密码"
+                        editing ? t("重置密码（可选）") : t("初始密码")
                     }}</span>
                     <input
                         v-model="password"
                         class="c-input"
                         type="password"
                         autocomplete="new-password"
-                        :placeholder="editing ? '留空不修改' : '至少 8 个字符'"
+                        :placeholder="
+                            editing ? t('留空不修改') : t('至少 8 个字符')
+                        "
                     />
                 </label>
                 <label class="c-field">
-                    <span class="c-label">角色</span>
+                    <span class="c-label">{{ t("角色") }}</span>
                     <select v-model="role" class="c-select">
-                        <option value="user">普通用户</option>
-                        <option value="admin">管理员</option>
+                        <option value="user">{{ t("普通用户") }}</option>
+                        <option value="admin">{{ t("管理员") }}</option>
                     </select>
                 </label>
                 <label class="c-field">
-                    <span class="c-label">配额（MB）</span>
+                    <span class="c-label">{{ t("配额（MB）") }}</span>
                     <input
                         v-model="quotaMb"
                         class="c-input"
                         type="number"
                         min="0.01"
                         step="0.01"
-                        placeholder="留空不限"
+                        :placeholder="t('留空不限')"
                     />
                 </label>
                 <label class="c-field">
-                    <span class="c-label">存储策略</span>
+                    <span class="c-label">{{ t("存储策略") }}</span>
                     <select v-model="storageId" class="c-select">
-                        <option value="">使用默认策略</option>
+                        <option value="">{{ t("使用默认策略") }}</option>
                         <option
                             v-for="strategy in strategies"
                             :key="strategy.id"
                             :value="strategy.id"
                         >
-                            {{ strategy.name }}
+                            {{ storageLabel(strategy.name) }}
                         </option>
                     </select>
                 </label>
@@ -194,10 +202,10 @@ defineExpose({ reset });
             <div class="admin-form__foot">
                 <label class="check-line">
                     <input v-model="active" type="checkbox" />
-                    <span>启用这个账号</span>
+                    <span>{{ t("启用这个账号") }}</span>
                 </label>
                 <button class="c-btn c-btn--primary" type="submit">
-                    {{ editing ? "保存用户" : "创建用户" }}
+                    {{ editing ? t("保存用户") : t("创建用户") }}
                 </button>
             </div>
         </form>
@@ -227,25 +235,27 @@ defineExpose({ reset });
                         <span
                             >@{{ user.username }} ·
                             {{
-                                user.role === "admin" ? "管理员" : "普通用户"
+                                user.role === "admin"
+                                    ? t("管理员")
+                                    : t("普通用户")
                             }}</span
                         >
                     </div>
                 </div>
                 <div class="user-row__stats">
-                    <span>{{ user.imageCount }} 张图片</span>
+                    <span>{{ t("{count} 张图片", { count: user.imageCount }) }}</span>
                     <span
                         >{{ formatBytes(user.bytes) }} /
                         {{
                             user.quotaBytes === null
-                                ? "不限"
+                                ? t("不限")
                                 : formatBytes(user.quotaBytes)
                         }}</span
                     >
-                    <span>{{ user.storageName }}</span>
+                    <span>{{ storageLabel(user.storageName) }}</span>
                 </div>
                 <span class="status-pill" :class="user.active ? 'is-on' : ''">{{
-                    user.active ? "启用" : "停用"
+                    user.active ? t("启用") : t("停用")
                 }}</span>
                 <div class="user-row__actions">
                     <button
@@ -253,7 +263,7 @@ defineExpose({ reset });
                         type="button"
                         @click="startEdit(user)"
                     >
-                        编辑
+                        {{ t("编辑") }}
                     </button>
                     <button
                         v-if="user.id !== currentUserId"
@@ -261,15 +271,15 @@ defineExpose({ reset });
                         type="button"
                         @click="emit('delete', user)"
                     >
-                        删除
+                        {{ t("删除") }}
                     </button>
                 </div>
             </article>
         </div>
 
         <div v-else class="console-empty">
-            <h3>没有其他用户</h3>
-            <p>用上面的表单创建账号，并把图片配额和存储策略一起分配好。</p>
+            <h3>{{ t("没有其他用户") }}</h3>
+            <p>{{ t("用上面的表单创建账号，并把图片配额和存储策略一起分配好。") }}</p>
         </div>
     </section>
 </template>

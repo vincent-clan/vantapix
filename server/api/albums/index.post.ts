@@ -6,7 +6,7 @@ export default defineEventHandler(async (event) => {
   const name =
     typeof body?.name === "string" ? body.name.trim().slice(0, 48) : "";
   if (!name)
-    throw createError({ statusCode: 400, statusMessage: "相册需要一个名字。" });
+    throw createError({ statusCode: 400, statusMessage: eventT(event, "相册需要一个名字。") });
 
   const album = await mutateDatabase((db) => {
     if (
@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
     ) {
       throw createError({
         statusCode: 409,
-        statusMessage: "同名相册已经存在。",
+        statusMessage: eventT(event, "同名相册已经存在。"),
       });
     }
     const created = {

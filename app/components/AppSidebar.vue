@@ -2,6 +2,7 @@
 import type { AlbumView, ConsoleView, UserRole } from "~~/shared/types";
 import { DEVELOPER } from "~~/shared/site";
 
+const { t } = useI18n();
 const props = defineProps<{
     activeView: ConsoleView;
     albums: AlbumView[];
@@ -37,7 +38,7 @@ defineEmits<{
 </script>
 
 <template>
-    <aside class="console-sidebar" aria-label="控制台导航">
+    <aside class="console-sidebar" :aria-label="t('控制台导航')">
         <a class="console-brand" href="/app">
             <span class="console-brand__mark">V</span>
             <span class="console-brand__name"
@@ -66,7 +67,7 @@ defineEmits<{
                             <rect x="2" y="11" width="5" height="3" rx="1" />
                             <rect x="9" y="8" width="5" height="6" rx="1" />
                         </svg>
-                        概览
+                        {{ t("概览") }}
                     </button>
                 </li>
                 <li>
@@ -88,7 +89,7 @@ defineEmits<{
                             <rect x="2" y="9" width="5" height="5" rx="1" />
                             <rect x="9" y="9" width="5" height="5" rx="1" />
                         </svg>
-                        图片
+                        {{ t("图片") }}
                         <span class="console-nav__count">{{ imageCount }}</span>
                     </button>
                 </li>
@@ -109,7 +110,7 @@ defineEmits<{
                             <path d="M2 4.5h5l1.5 2h5.5v7H2z" />
                             <path d="M2 4.5V3h4l1 1.5" />
                         </svg>
-                        相册
+                        {{ t("相册") }}
                         <span class="console-nav__count">{{
                             albums.length
                         }}</span>
@@ -137,7 +138,7 @@ defineEmits<{
                                 d="M10.6 3.1a2.4 2.4 0 0 1 0 4.6M12 9.9c1.2.4 1.9 1.5 2 3.1"
                             />
                         </svg>
-                        用户
+                        {{ t("用户") }}
                         <span class="console-nav__count">{{ userCount }}</span>
                     </button>
                 </li>
@@ -160,7 +161,7 @@ defineEmits<{
                                 d="M2.5 4v4c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2V4M2.5 8v4c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2V8"
                             />
                         </svg>
-                        存储策略
+                        {{ t("存储策略") }}
                     </button>
                 </li>
                 <li v-if="role === 'admin'">
@@ -182,7 +183,7 @@ defineEmits<{
                                 d="M8 2.2v1.5M8 12.3v1.5M2.2 8h1.5M12.3 8h1.5M3.9 3.9l1 1M11.1 11.1l1 1M12.1 3.9l-1 1M4.9 11.1l-1 1"
                             />
                         </svg>
-                        系统设置
+                        {{ t("系统设置") }}
                     </button>
                 </li>
                 <li>
@@ -202,7 +203,7 @@ defineEmits<{
                             <circle cx="5.5" cy="8" r="3" />
                             <path d="M8.5 8H14M12 8v2M10 8v1.5" />
                         </svg>
-                        API 令牌
+                        {{ t("API 令牌") }}
                     </button>
                 </li>
                 <li>
@@ -222,12 +223,12 @@ defineEmits<{
                             <circle cx="8" cy="8" r="6" />
                             <path d="M8 7.2v4M8 4.8v.1" />
                         </svg>
-                        关于
+                        {{ t("关于") }}
                     </button>
                 </li>
             </ul>
 
-            <p class="console-sidebar__label">相册</p>
+            <p class="console-sidebar__label">{{ t("相册") }}</p>
             <ul class="console-albums">
                 <li>
                     <button
@@ -240,7 +241,7 @@ defineEmits<{
                         type="button"
                         @click="$emit('pickAlbum', 'all')"
                     >
-                        <span>全部图片</span><em>{{ imageCount }}</em>
+                        <span>{{ t("全部图片") }}</span><em>{{ imageCount }}</em>
                     </button>
                 </li>
                 <li>
@@ -254,7 +255,7 @@ defineEmits<{
                         type="button"
                         @click="$emit('pickAlbum', 'none')"
                     >
-                        <span>未分类</span>
+                        <span>{{ t("未分类") }}</span>
                     </button>
                 </li>
                 <li v-for="album in albums" :key="album.id">
@@ -289,9 +290,14 @@ defineEmits<{
                     <i />
                 </div>
                 <span>
-                    {{ imageCount }} 张图片 · {{ albums.length }} 个相册
+                    {{
+                        t("{images} 张图片 · {albums} 个相册", {
+                            images: imageCount,
+                            albums: albums.length,
+                        })
+                    }}
                     <template v-if="quotaBytes !== null">
-                        · 配额 {{ formatBytes(quotaBytes) }}</template
+                        · {{ t("配额 {size}", { size: formatBytes(quotaBytes) }) }}</template
                     >
                 </span>
             </div>
@@ -303,20 +309,20 @@ defineEmits<{
                 <button
                     class="console-user__name"
                     type="button"
-                    title="账户设置"
+                    :title="t('账户设置')"
                     @click="$emit('account')"
                 >
                     <strong>{{ sessionName }}</strong>
                     <small
                         >@{{ username }} ·
-                        {{ role === "admin" ? "管理员" : "用户" }}</small
+                        {{ role === "admin" ? t("管理员") : t("普通用户") }}</small
                     >
                 </button>
                 <div class="console-user__actions">
                     <button
                         type="button"
-                        title="账户"
-                        aria-label="账户"
+                        :title="t('账户')"
+                        :aria-label="t('账户')"
                         @click="$emit('account')"
                     >
                         <svg
@@ -332,8 +338,8 @@ defineEmits<{
                     </button>
                     <button
                         type="button"
-                        title="退出登录"
-                        aria-label="退出登录"
+                        :title="t('退出登录')"
+                        :aria-label="t('退出登录')"
                         @click="$emit('logout')"
                     >
                         <svg
@@ -355,8 +361,9 @@ defineEmits<{
                 target="_blank"
                 rel="noopener noreferrer"
             >
-                开发者 {{ DEVELOPER.name }}
+                {{ t("开发者 {name}", { name: DEVELOPER.name }) }}
             </a>
+            <LocaleSwitch />
         </div>
     </aside>
 </template>

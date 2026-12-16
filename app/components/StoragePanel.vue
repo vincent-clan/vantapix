@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { StorageMode, StorageStrategyView } from "~~/shared/types";
 
+const { t } = useI18n();
 const props = defineProps<{
   strategies: StorageStrategyView[];
   storageMode?: StorageMode;
@@ -18,8 +19,13 @@ const root = ref("");
 const publicBase = ref("");
 const formError = ref("");
 
+const strategyLabel = (name: string) =>
+  name === "本地磁盘" || name === "Local disk" ? t("本地磁盘") : name;
+
 const title = computed(() =>
-  editing.value ? `编辑「${editing.value.name}」` : "新建本地存储策略",
+  editing.value
+    ? t("编辑「{name}」", { name: strategyLabel(editing.value.name) })
+    : t("新建本地存储策略"),
 );
 
 function reset() {
@@ -41,17 +47,18 @@ function startEdit(strategy: StorageStrategyView) {
 function submit() {
   formError.value = "";
   if (!name.value.trim()) {
-    formError.value = "给策略起一个名字。";
+    formError.value = t("给策略起一个名字。");
     return;
   }
   if (!root.value.trim()) {
-    formError.value = "填写一个本地目录。";
+    formError.value = t("填写一个本地目录。");
     return;
   }
   const base = publicBase.value.trim();
   if (base && !/^https?:\/\//i.test(base) && !base.startsWith("/")) {
-    formError.value =
-      "公开地址必须以 http(s):// 或 / 开头，留空则走 /i 代理。";
+    formError.value = t(
+      "公开地址必须以 http(s):// 或 / 开头，留空则走 /i 代理。",
+    );
     return;
   }
   const payload = {
@@ -69,17 +76,25 @@ defineExpose({ reset });
   <section class="console-content" aria-labelledby="storage-title">
     <div class="console-section-head">
       <div>
-        <h2 id="storage-title">存储策略</h2>
+        <h2 id="storage-title">{{ t("存储策略") }}</h2>
         <p v-if="storageMode === 'netlify'">
-          Netlify 模式使用默认的 Netlify Blobs
-          存储，原图、缩略图、头像与元数据都保存在站点绑定的 Blobs
-          中。
+          {{
+            t(
+              "Netlify 模式使用默认的 Netlify Blobs 存储，原图、缩略图、头像与元数据都保存在站点绑定的 Blobs 中。",
+            )
+          }}
         </p>
         <p v-else>
-          每个策略是一个本地目录。用户可以被分配到单独的策略，默认策略接收未指定的上传。
+          {{
+            t(
+              "每个策略是一个本地目录。用户可以被分配到单独的策略，默认策略接收未指定的上传。",
+            )
+          }}
         </p>
       </div>
-      <span class="console-count">{{ strategies.length }} 个策略</span>
+      <span class="console-count">{{
+        t("{count} 个策略", { count: strategies.length })
+      }}</span>
     </div>
 
     <form
@@ -95,7 +110,7 @@ defineExpose({ reset });
           type="button"
           @click="reset"
         >
-          取消编辑
+          {{ t("取消编辑") }}
         </button>
       </div>
       <p v-if="formError" class="form-error" role="alert">
@@ -103,23 +118,23 @@ defineExpose({ reset });
       </p>
       <div class="form-grid form-grid--three">
         <label class="c-field">
-          <span class="c-label">策略名称</span>
+          <span class="c-label">{{ t("策略名称") }}</span>
           <input
             v-model="name"
             class="c-input"
-            placeholder="例如 备份盘"
+            :placeholder="t('例如 备份盘')"
           />
         </label>
         <label class="c-field">
-          <span class="c-label">本地目录</span>
+          <span class="c-label">{{ t("本地目录") }}</span>
           <input
             v-model="root"
             class="c-input"
-            placeholder="例如 uploads 或 D:\\images"
+            :placeholder="t('例如 uploads 或绝对路径')"
           />
         </label>
         <label class="c-field">
-          <span class="c-label">公开地址（可选）</span>
+          <span class="c-label">{{ t("公开地址（可选）") }}</span>
           <input
             v-model="publicBase"
             class="c-input"
@@ -129,11 +144,12 @@ defineExpose({ reset });
       </div>
       <div class="admin-form__foot">
         <p class="form-note">
-          目录可相对
-          <code>.data</code>，也可写绝对路径。目录必须对当前进程可写。
+          {{
+            t("目录可相对 .data，也可写绝对路径。目录必须对当前进程可写。")
+          }}
         </p>
         <button class="c-btn c-btn--primary" type="submit">
-          {{ editing ? "保存策略" : "创建策略" }}
+          {{ editing ? t("保存策略") : t("创建策略") }}
         </button>
       </div>
     </form>
@@ -147,38 +163,38 @@ defineExpose({ reset });
       >
         <div class="storage-card__head">
           <div>
-            <h3>{{ strategy.name }}</h3>
+            <h3>{{ strategyLabel(strategy.name) }}</h3>
             <span class="status-pill is-on">{{
-              storageMode === "netlify"
-                ? "Netlify Blobs"
-                : "本地磁盘"
+              storageMode === "netlify" ? "Netlify Blobs" : t("本地磁盘")
             }}</span>
             <span
               v-if="strategy.isDefault"
               class="status-pill is-accent"
-              >默认</span
+              >{{ t("默认") }}</span
             >
           </div>
-          <span class="console-mono"
-            >{{ strategy.imageCount }} 张 ·
-            {{ formatBytes(strategy.bytes) }}</span
-          >
+          <span class="console-mono">{{
+            t("{count} 张 · {size}", {
+              count: strategy.imageCount,
+              size: formatBytes(strategy.bytes),
+            })
+          }}</span>
         </div>
         <dl class="storage-card__facts">
           <div>
             <dt>
-              {{ storageMode === "netlify" ? "前缀" : "目录" }}
+              {{ storageMode === "netlify" ? t("前缀") : t("目录") }}
             </dt>
             <dd>
               <code>{{ strategy.root }}</code>
             </dd>
           </div>
           <div>
-            <dt>公开地址</dt>
-            <dd>{{ strategy.publicBase || "/i 代理" }}</dd>
+            <dt>{{ t("公开地址") }}</dt>
+            <dd>{{ strategy.publicBase || t("/i 代理") }}</dd>
           </div>
           <div>
-            <dt>驱动</dt>
+            <dt>{{ t("驱动") }}</dt>
             <dd>
               {{
                 storageMode === "netlify" ? "netlify" : "local"
@@ -196,14 +212,14 @@ defineExpose({ reset });
             type="button"
             @click="emit('setDefault', strategy)"
           >
-            设为默认
+            {{ t("设为默认") }}
           </button>
           <button
             class="c-btn c-btn--sm"
             type="button"
             @click="startEdit(strategy)"
           >
-            编辑
+            {{ t("编辑") }}
           </button>
           <button
             v-if="!strategy.isDefault"
@@ -211,7 +227,7 @@ defineExpose({ reset });
             type="button"
             @click="emit('delete', strategy)"
           >
-            删除
+            {{ t("删除") }}
           </button>
         </div>
       </article>

@@ -63,7 +63,7 @@ function defaultStrategy(): StorageStrategyRecord {
   }
   return {
     id: DEFAULT_STRATEGY_ID,
-    name: "本地磁盘",
+    name: "Local disk",
     driver: "local",
     root: "uploads",
     publicBase: null,
@@ -76,9 +76,7 @@ function defaultSettings(storageId?: string): SettingsRecord {
   return {
     siteName: "Vantapix",
     siteUrl: "",
-    description: netlify
-      ? "基于 Netlify 的图床。原图、缩略图、相册、用户与设置存储在 Netlify Blobs。"
-      : "自托管图床。原图、缩略图、相册、用户与存储策略都在自己的机器上。",
+    description: "",
     icp: "",
     maxFileBytes: netlify ? NETLIFY_SAFE_UPLOAD_BYTES : DEFAULT_MAX_FILE,
     maxBatchBytes: netlify ? NETLIFY_SAFE_UPLOAD_BYTES : DEFAULT_MAX_BATCH,
@@ -326,7 +324,7 @@ async function seedAdmin(database: Database): Promise<boolean> {
   database.users.push({
     id: randomBytes(9).toString("base64url"),
     username,
-    displayName: "管理员",
+    displayName: username,
     avatar: null,
     passwordHash: await hashPassword(password),
     role: "admin",

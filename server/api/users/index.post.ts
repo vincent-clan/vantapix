@@ -31,32 +31,32 @@ export default defineEventHandler(async (event): Promise<UserView> => {
   if (!/^[a-z0-9][a-z0-9_.-]{2,31}$/.test(username)) {
     throw createError({
       statusCode: 400,
-      statusMessage: "用户名需为 3–32 位小写字母、数字、下划线、点或短横线。",
+      statusMessage: eventT(event, "用户名需为 3–32 位小写字母、数字、下划线、点或短横线。"),
     });
   }
   if (password.length < 8)
     throw createError({
       statusCode: 400,
-      statusMessage: "密码至少 8 个字符。",
+      statusMessage: eventT(event, "密码至少 8 个字符。"),
     });
   if (password.length > 200)
-    throw createError({ statusCode: 400, statusMessage: "密码太长。" });
+    throw createError({ statusCode: 400, statusMessage: eventT(event, "密码太长。") });
   if (quotaBytes !== null && quotaBytes < 1)
     throw createError({
       statusCode: 400,
-      statusMessage: "配额至少 1 字节，留空表示不限。",
+      statusMessage: eventT(event, "配额至少 1 字节，留空表示不限。"),
     });
 
   const passwordHash = await hashPassword(password);
   const created = await mutateDatabase((db) => {
     if (db.users.some((user) => user.username === username)) {
-      throw createError({ statusCode: 409, statusMessage: "用户名已经存在。" });
+      throw createError({ statusCode: 409, statusMessage: eventT(event, "用户名已经存在。") });
     }
     if (
       storageId &&
       !db.strategies.some((strategy) => strategy.id === storageId)
     ) {
-      throw createError({ statusCode: 400, statusMessage: "存储策略不存在。" });
+      throw createError({ statusCode: 400, statusMessage: eventT(event, "存储策略不存在。") });
     }
     const user = {
       id: randomBytes(9).toString("base64url"),
