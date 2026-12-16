@@ -20,6 +20,7 @@ const siteName = ref("");
 const siteUrl = ref("");
 const description = ref("");
 const icp = ref("");
+const registrationEnabled = ref(false);
 const maxFileMb = ref("25");
 const maxBatchMb = ref("100");
 const maxFiles = ref("20");
@@ -36,6 +37,7 @@ watch(
     siteUrl.value = value.siteUrl;
     description.value = value.description;
     icp.value = value.icp;
+    registrationEnabled.value = value.registrationEnabled;
     maxFileMb.value = String(
       Math.round((value.maxFileBytes / MB) * 10) / 10,
     );
@@ -85,6 +87,7 @@ function submit() {
     siteUrl: siteUrl.value.trim(),
     description: description.value,
     icp: icp.value.trim(),
+    registrationEnabled: registrationEnabled.value,
     maxFileBytes: fileBytes,
     maxBatchBytes: batchBytes,
     maxFilesPerUpload: Math.round(Number(maxFiles.value)),
@@ -151,6 +154,21 @@ function submit() {
             />
           </label>
         </div>
+      </fieldset>
+
+      <fieldset class="form-section">
+        <legend>{{ t("注册") }}</legend>
+        <label class="check-line">
+          <input v-model="registrationEnabled" type="checkbox" />
+          <span>{{ t("允许公开注册") }}</span>
+        </label>
+        <p class="form-note">
+          {{
+            t(
+              "开启后登录页会显示注册入口；新账号为普通用户，使用默认存储策略且不设配额。",
+            )
+          }}
+        </p>
       </fieldset>
 
       <fieldset class="form-section">

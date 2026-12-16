@@ -5,6 +5,7 @@ import type {
   Database,
   ImageRecord,
   SettingsRecord,
+  StorageDriver,
   StorageStrategyRecord,
   UserRecord,
 } from "../../shared/types";
@@ -59,6 +60,11 @@ function defaultStrategy(): StorageStrategyRecord {
       root: "uploads",
       publicBase: null,
       createdAt: new Date().toISOString(),
+      host: null,
+      port: null,
+      username: null,
+      password: null,
+      url: null,
     };
   }
   return {
@@ -68,6 +74,11 @@ function defaultStrategy(): StorageStrategyRecord {
     root: "uploads",
     publicBase: null,
     createdAt: new Date().toISOString(),
+    host: null,
+    port: null,
+    username: null,
+    password: null,
+    url: null,
   };
 }
 
@@ -78,6 +89,7 @@ function defaultSettings(storageId?: string): SettingsRecord {
     siteUrl: "",
     description: "",
     icp: "",
+    registrationEnabled: false,
     maxFileBytes: netlify ? NETLIFY_SAFE_UPLOAD_BYTES : DEFAULT_MAX_FILE,
     maxBatchBytes: netlify ? NETLIFY_SAFE_UPLOAD_BYTES : DEFAULT_MAX_BATCH,
     maxFilesPerUpload: netlify ? NETLIFY_MAX_FILES : DEFAULT_MAX_FILES,
@@ -96,6 +108,18 @@ function nonNegative(value: unknown, fallback: number): number {
   return Number.isFinite(number) && number >= 0 ? number : fallback;
 }
 
+function cleanText(value: unknown, max: number): string | null {
+  if (typeof value !== "string") return null;
+  const text = value.trim().slice(0, max);
+  return text || null;
+}
+
+function normalizePort(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const port = Math.floor(Number(value));
+  return Number.isFinite(port) && port >= 1 && port <= 65535 ? port : null;
+}
+
 function normalizeDatabase(raw: Partial<Database> | null): Database {
   const netlify = isNetlifyMode();
   const strategies =
@@ -108,23 +132,46 @@ function normalizeDatabase(raw: Partial<Database> | null): Database {
               typeof item.name === "string",
             ),
           )
-          .map((item) => ({
-            id: item.id,
-            name: item.name,
-            driver: netlify ? ("netlify" as const) : ("local" as const),
-            root:
-              typeof item.root === "string" && item.root.trim()
-                ? netlify
-                  ? safeBlobPrefix(item.root)
-                  : item.root.trim()
-                : "uploads",
-            publicBase:
-              typeof item.publicBase === "string" && item.publicBase.trim()
-                ? item.publicBase.trim()
-                : null,
-            createdAt:
-              typeof item.createdAt === "string" ? item.createdAt : now(),
-          }))
+          .map((item) => {
+            const remote =
+              item.driver === "sftp" || item.driver === "webdav"
+                ? item.driver
+                : null;
+            const driver: StorageDriver = netlify
+              ? "netlify"
+              : (remote ?? "local");
+            const remoteDriver =
+              driver === "sftp" || driver === "webdav" ? driver : null;
+            return {
+              id: item.id,
+              name: item.name,
+              driver,
+              root:
+                typeof item.root === "string" && item.root.trim()
+                  ? netlify
+                    ? safeBlobPrefix(item.root)
+                    : item.root.trim()
+                  : "uploads",
+              publicBase:
+                typeof item.publicBase === "string" && item.publicBase.trim()
+                  ? item.publicBase.trim()
+                  : null,
+              createdAt:
+                typeof item.createdAt === "string" ? item.createdAt : now(),
+              host:
+                remoteDriver === "sftp" ? cleanText(item.host, 255) : null,
+              port:
+                remoteDriver === "sftp" ? normalizePort(item.port) : null,
+              username: remoteDriver ? cleanText(item.username, 200) : null,
+              password:
+                remoteDriver &&
+                typeof item.password === "string" &&
+                item.password.length
+                  ? item.password
+                  : null,
+              url: remoteDriver === "webdav" ? cleanText(item.url, 500) : null,
+            };
+          })
       : [];
 
   if (!strategies.length) strategies.push(defaultStrategy());
@@ -153,6 +200,7 @@ function normalizeDatabase(raw: Partial<Database> | null): Database {
       typeof rawSettings.icp === "string"
         ? rawSettings.icp.trim().slice(0, 120)
         : settings.icp;
+    settings.registrationEnabled = rawSettings.registrationEnabled === true;
     settings.maxFileBytes = nonNegative(
       rawSettings.maxFileBytes,
       settings.maxFileBytes,
@@ -349,7 +397,15 @@ async function prepareDatabase(
     database.users.find((user) => user.role === "admin")?.id ||
     database.users[0]!.id;
   const fallbackStorage = database.strategies[0]!.id;
-  const driver = isNetlifyMode() ? "netlify" : "local";
+  const driverMismatch = isNetlifyMode()
+    ? raw?.strategies?.some((item) => item && item.driver !== "netlify")
+    : raw?.strategies?.some(
+        (item) =>
+          item &&
+          item.driver !== "local" &&
+          item.driver !== "sftp" &&
+          item.driver !== "webdav",
+      );
 
   let changed =
     !hasFile ||
@@ -358,9 +414,7 @@ async function prepareDatabase(
     !raw?.settings ||
     !raw?.strategies?.length ||
     !raw?.users?.length ||
-    Boolean(
-      raw?.strategies?.some((item) => item && item.driver !== driver),
-    );
+    Boolean(driverMismatch);
   for (const image of database.images) {
     if (!image.userId) {
       image.userId = fallbackOwner;
@@ -410,9 +464,11 @@ async function migrateLocal(): Promise<void> {
     await rename(tmp, databaseFile);
   }
   await Promise.all(
-    database.strategies.map((strategy) =>
-      mkdir(strategyRootPath(strategy), { recursive: true }),
-    ),
+    database.strategies
+      .filter((strategy) => strategy.driver === "local")
+      .map((strategy) =>
+        mkdir(strategyRootPath(strategy), { recursive: true }),
+      ),
   );
 }
 

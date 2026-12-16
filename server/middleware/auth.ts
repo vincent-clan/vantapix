@@ -6,6 +6,7 @@ export default defineEventHandler(async (event) => {
   const isPage =
     path === "/" ||
     path === "/login" ||
+    path === "/register" ||
     path === "/app" ||
     path.startsWith("/app/");
   if (!isPage) return;
@@ -14,6 +15,9 @@ export default defineEventHandler(async (event) => {
   if (path === "/login") {
     if (user) return sendRedirect(event, "/app", 302);
     return sendRedirect(event, `/${url.search}`, 302);
+  }
+  if (path === "/register" && user) {
+    return sendRedirect(event, "/app", 302);
   }
   if (path === "/" && user) {
     return sendRedirect(event, "/app", 302);

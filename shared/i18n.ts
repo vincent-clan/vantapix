@@ -670,6 +670,80 @@ export const catalogs: Record<Locale, Record<string, Entry>> = {
       "Avatars support only JPEG, PNG, WebP, GIF or AVIF images.",
     "头像写入 Netlify Blobs 失败。": "Writing the avatar to Netlify Blobs failed.",
 
+    // remote storage strategies
+    "新建存储策略": "New storage strategy",
+    "存储驱动": "Storage driver",
+    "SFTP 主机": "SFTP host",
+    "端口": "Port",
+    "留空保持原密码": "Leave empty to keep the current password",
+    "远程目录": "Remote directory",
+    "WebDAV 地址": "WebDAV URL",
+    "用户名（可选）": "Username (optional)",
+    "匿名访问可留空": "Leave empty for anonymous access",
+    "使用密码登录 SFTP，文件写入远程目录，并通过 /i 代理读取。编辑时密码留空表示不修改。":
+      "Signs in to SFTP with a password, writes files to the remote directory and serves them through the /i proxy. Leave the password empty while editing to keep the current one.",
+    "使用 Basic 认证连接 WebDAV，文件写入远程目录，并通过 /i 代理读取。编辑时密码留空表示不修改。":
+      "Connects to WebDAV with Basic authentication, writes files to the remote directory and serves them through the /i proxy. Leave the password empty while editing to keep the current one.",
+    "支持本地目录、SFTP 与 WebDAV 存储策略。用户可以被分配到单独的策略，默认策略接收未指定的上传。":
+      "Supports local directory, SFTP and WebDAV storage strategies. Users can be assigned a strategy; the default strategy receives uploads without one.",
+    "填写一个远程目录。": "Enter a remote directory.",
+    "填写 SFTP 主机地址。": "Enter the SFTP host.",
+    "填写 SFTP 用户名。": "Enter the SFTP username.",
+    "填写 SFTP 密码。": "Enter the SFTP password.",
+    "SFTP 端口需在 1 到 65535 之间。":
+      "The SFTP port must be between 1 and 65535.",
+    "WebDAV 地址必须以 http(s):// 开头。":
+      "The WebDAV URL must start with http(s)://.",
+    主机: "Host",
+    地址: "URL",
+    "远程目录不能包含 . 或 .. 路径。":
+      "Remote directories cannot contain . or .. segments.",
+    "不能修改已有存储策略的驱动。":
+      "The driver of an existing storage strategy cannot be changed.",
+    "存储驱动只能是 local、sftp 或 webdav。":
+      "The storage driver must be local, sftp or webdav.",
+    "策略需要一个远程目录。": "The strategy needs a remote directory.",
+    "填写有效的 SFTP 主机地址。": "Enter a valid SFTP host.",
+    "SFTP 需要一个用户名。": "SFTP requires a username.",
+    "SFTP 需要一个密码。": "SFTP requires a password.",
+    "无法连接 SFTP 存储，请检查主机、凭据和远程目录。":
+      "Could not connect to SFTP storage; check the host, credentials and remote directory.",
+    "无法连接 WebDAV 存储，请检查地址、凭据和远程目录。":
+      "Could not connect to WebDAV storage; check the URL, credentials and remote directory.",
+    "这个策略里已有图片，不能直接改存储位置。先迁走图片。":
+      "This strategy contains images, so its storage location cannot be changed directly. Move the images first.",
+    "{file}: 写入 {driver} 存储失败。":
+      "{file}: writing to {driver} storage failed.",
+    "读取远端存储失败。": "Could not read from remote storage.",
+
+    // public registration
+    "使用已有账号进入控制台。": "Sign in with an existing account.",
+    "还没有账号？": "No account yet? ",
+    注册账号: "Register",
+    "注册 {site}": "Register · {site}",
+    "创建 {site} 账号。": "Create an account for {site}.",
+    "注册后即可管理自己的图片、相册和 API 令牌。":
+      "After registering you can manage your own images, albums and API tokens.",
+    "PUBLIC REGISTRATION": "PUBLIC REGISTRATION",
+    注册: "Registration",
+    "注册并登录": "Register and sign in",
+    "正在注册…": "Registering…",
+    确认密码: "Confirm password",
+    再次输入密码: "Enter the password again",
+    "两次输入的密码不一致。": "The passwords do not match.",
+    "注册失败，请稍后再试。": "Registration failed; try again later.",
+    "已有账号？": "Already have an account? ",
+    "暂时未开放注册": "Registration is currently closed",
+    "管理员尚未开启公开注册，请联系管理员创建账号。":
+      "An administrator has not enabled public registration. Contact an administrator to create an account.",
+    "创建一个普通用户账号，注册后会自动登录。":
+      "Create a regular user account; you will be signed in automatically.",
+    "显示名称（可选）": "Display name (optional)",
+    "允许公开注册": "Allow public registration",
+    "开启后登录页会显示注册入口；新账号为普通用户，使用默认存储策略且不设配额。":
+      "When enabled, the sign-in page shows a registration link. New accounts are regular users with the default storage strategy and no quota.",
+    "站点未开放公开注册。": "Public registration is disabled on this site.",
+
     // English-origin server messages -> English (identity)
     "Send a JSON object.": "Send a JSON object.",
     "Sign in or send a Bearer token.": "Sign in or send a Bearer token.",

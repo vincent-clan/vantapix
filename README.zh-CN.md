@@ -24,7 +24,8 @@
 - 相册、名称搜索、批量复制、批量移动、批量删除。
 - 复制直链、Markdown、HTML 和 BBCode，以及缩略图链接。
 - 每个用户可创建 Bearer API 令牌；令牌只展示一次，并以 SHA-256 哈希存储。
-- 两种存储模式：本地磁盘（多个独立目录策略与可选公开访问基础 URL）和 Netlify Blobs（默认单个站点级存储）。
+- 存储策略：本地目录、SFTP 与 WebDAV 远端（密码 / Basic 认证，可选公开访问基础 URL），以及 Netlify Blobs（默认单个站点级存储）。
+- 可选的公开注册页 `/register`。默认关闭，可在“系统设置”中开启；自助注册的账号为普通用户。
 - 本地 JSON 元数据；无需数据库服务。Netlify 上同一份 `db.json` 存在 Netlify Blobs 中，并通过条件写避免并发覆盖。
 - 登录页、控制台侧边栏和“关于”面板中展示开发者信息。
 - 界面支持简体中文与英文：可在登录页、控制台侧栏和法律页面使用 `EN` / `中文` 控件切换语言；所选语言保存在 `vantapix_locale` Cookie 中，未设置时跟随浏览器的 `Accept-Language`。控制台提示与 API 错误使用同一语言。
@@ -90,7 +91,7 @@ Netlify 模式说明：
 
 初始密码会以 scrypt 哈希保存。之后修改 `.env` 不会重写已存在账户的密码；请在登录后使用“账户”页面修改，或由管理员在用户页面重置密码。
 
-默认本地策略名为 `本地磁盘`，根目录位于 `.data/uploads`。可以编辑它，也可以在“存储策略”下添加更多本地目录。未指定策略的用户会使用当前默认策略。
+默认本地策略名为 `本地磁盘`，根目录位于 `.data/uploads`。可以编辑它，也可以在“存储策略”下添加更多策略：本地目录、SFTP（主机、端口、用户名、密码、远程目录）或 WebDAV（地址、可选用户名/密码、远程目录）。远端凭据保存在 `db.json` 中，API 不会返回。未指定策略的用户会使用当前默认策略。
 
 Netlify 模式下默认策略为 `Netlify Blobs`，前缀为 `uploads`，在首次请求时自动创建，不使用文件系统目录。
 
@@ -140,6 +141,7 @@ curl -X POST http://localhost:3000/api/images/upload \
 | 方法           | 路径                      | 用途                                          |
 | -------------- | ------------------------- | --------------------------------------------- |
 | `POST`         | `/api/auth/login`         | 请求体 `{ username, password }`；设置会话 Cookie |
+| `POST`         | `/api/auth/register`      | 开启公开注册后公开；请求体 `{ username, password, displayName? }` |
 | `POST`         | `/api/auth/logout`        | 清除会话                                      |
 | `GET`          | `/api/auth/session`       | 当前用户及站点名称                            |
 | `POST`         | `/api/auth/password`      | 请求体 `{ current, next }`                    |
@@ -174,14 +176,15 @@ curl -X POST http://localhost:3000/api/images/upload \
 - 图片直链按设计是公开的。请勿向公开实例上传私密内容。
 - 默认密码只是本地便利，不能作为生产凭据。
 - 管理员可以禁用用户或重置密码。系统始终至少保留一个启用状态的管理员。
+- 公开注册默认关闭。开启后 `/register` 会创建普通用户账号，按客户端 IP 限流，也可在“系统设置”中重新关闭。
 
 ## 限制
 
-- 仅支持本地磁盘和 Netlify Blobs 两种模式；S3、OSS、COS、七牛、又拍云、SFTP 和 WebDAV 尚未实现。
-- Netlify 上仅提供默认的 Netlify Blobs 策略，本地目录策略及其管理界面被禁用。
+- 已实现本地磁盘、SFTP、WebDAV 和 Netlify Blobs 存储；S3、OSS、COS、七牛和又拍云尚未实现。
+- Netlify 上仅提供默认的 Netlify Blobs 策略，本地、SFTP 和 WebDAV 策略及其管理界面被禁用。
 - Netlify Functions 拒绝超过 6 MB 的请求体，因此 Netlify 模式将单文件/单次上传限制在 5 MB；函数响应也受同一负载上限约束，因此原图必须限大小。
 - 元数据为单个 JSON 对象，本地磁盘采用原子写，Netlify Blobs 采用 ETag 条件写。适合个人或小团队实例，不是通用数据库；Netlify 上持续写冲突重试后可能返回 503。
-- 没有公开注册页面；账号由管理员创建。
+- 注册需要手动开启，且只创建使用默认存储策略、无配额的普通用户；角色、配额和账号仍由管理员管理。
 - 除配置的缩略图外，没有其他图片处理。
 - 当前版本不会移除 EXIF。原始字节会原样保存。
 

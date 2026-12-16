@@ -68,7 +68,7 @@
       <h2>How Netlify mode works</h2>
       <ul>
         <li><code>NETLIFY=true</code> selects <code>VANTAPIX_STORAGE_MODE=netlify</code> automatically. Everything lives in the site's Blobs store: <code>db.json</code>, originals and thumbnails under <code>uploads/</code>, and avatars under <code>avatars/</code>.</li>
-        <li>Netlify mode uses the single default <code>Netlify Blobs</code> storage strategy. Creating, editing and deleting local strategies is disabled in the console and API.</li>
+        <li>Netlify mode uses the single default <code>Netlify Blobs</code> storage strategy. Creating, editing and deleting local, SFTP and WebDAV strategies is disabled in the console and API.</li>
         <li>Netlify Functions limit synchronous request bodies to 6 MB. Netlify mode defaults uploads to 5 MB per file and per request, with at most 10 files per upload, and the settings API refuses larger values.</li>
         <li>Metadata writes use Blobs conditional writes (ETag compare-and-swap) with retries, so concurrent function instances do not silently overwrite each other.</li>
         <li>Production and deploy previews share the same site-scoped Blobs store. Set <code>VANTAPIX_BLOBS_STORE</code> to a different store name for isolated data.</li>
@@ -82,7 +82,7 @@
         <li>Uploads are capped at 5 MiB per file and per batch, 10 files per upload. Responses are bounded by the function payload limit, which is why originals are capped.</li>
         <li>Metadata is one JSON object. It suits a personal or small-team instance; sustained write contention returns a 503 after retries.</li>
         <li>No image transformations beyond the configured thumbnail, and no EXIF stripping in this version.</li>
-        <li>No public registration page; administrators create accounts.</li>
+        <li>Public registration is off by default and can be enabled under System settings; new accounts are regular users.</li>
       </ul>
 
       <div class="doc-next">

@@ -146,7 +146,7 @@ function apiMessage(reason: unknown, fallback: string): string {
         <div class="login-form__head">
           <p class="console-login__eyebrow">{{ t("CONSOLE ACCESS") }}</p>
           <h2 id="login-title">{{ t("账号登录") }}</h2>
-          <p>{{ t("用管理员创建的账号进入控制台。") }}</p>
+          <p>{{ t("使用已有账号进入控制台。") }}</p>
         </div>
 
         <p v-if="error" class="login-form__error" role="alert">
@@ -187,6 +187,10 @@ function apiMessage(reason: unknown, fallback: string): string {
         >
           {{ busy ? t("正在验证…") : t("进入控制台") }}
         </button>
+
+        <p v-if="site?.registrationEnabled" class="login-form__switch">
+          {{ t("还没有账号？") }}<a href="/register">{{ t("注册账号") }}</a>
+        </p>
 
         <p class="login-form__hint">
           {{

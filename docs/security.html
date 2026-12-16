@@ -75,7 +75,7 @@
       <p>In Netlify mode, login throttling keys on <code>x-nf-client-connection-ip</code>. The counter lives in memory per function instance and resets on cold starts, so it is not a global rate limiter.</p>
 
       <h2>Accounts and permissions</h2>
-      <p>There is no public registration page; administrators create accounts. An administrator can disable users or reset passwords, and at least one active administrator is always kept. Each account has a role, an enabled flag, a storage quota and a storage strategy.</p>
+      <p>Public registration is off by default. When an administrator enables it in System settings, <code>/register</code> creates regular user accounts and signs them in; registration is throttled per client IP. Administrators can disable users or reset passwords, and at least one active administrator is always kept. Each account has a role, an enabled flag, a storage quota and a storage strategy.</p>
 
       <h2>Public images and limits</h2>
       <p>Direct image URLs are public by design. Do not upload private material to a public instance. No EXIF stripping runs in this version: original bytes are stored unchanged, so strip metadata before uploading if it matters.</p>

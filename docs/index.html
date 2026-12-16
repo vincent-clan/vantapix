@@ -543,7 +543,7 @@
       </div>
       <div class="grid fmt-facts">
         <div class="span-4"><h3>First boot</h3><p>When <code>db.json</code> has no users, the server seeds <code>VANTAPIX_ADMIN_USERNAME</code> with a scrypt hash of <code>VANTAPIX_ADMIN_PASSWORD</code>, role admin, unlimited quota and the default strategy.</p></div>
-        <div class="span-4"><h3>Two storage modes</h3><p>Local mode writes to <code>.data</code> and the default <code>Local disk</code> strategy at <code>.data/uploads</code>. Netlify mode uses the site's Blobs store and needs no writable disk.</p></div>
+        <div class="span-4"><h3>Local and remote storage</h3><p>Local mode writes to <code>.data</code> and the default <code>Local disk</code> strategy at <code>.data/uploads</code>, and supports SFTP and WebDAV strategies. Netlify mode uses the site's Blobs store and needs no writable disk.</p></div>
         <div class="span-4"><h3>Login and session</h3><p>The root URL is the login page. The console sits behind an HMAC-signed session cookie; change the seeded password on the Account page after signing in.</p></div>
       </div>
     </div>
@@ -775,7 +775,7 @@
       </div>
       <div class="grid fmt-facts">
         <div class="span-4"><h3>Local strategies</h3><p>Each strategy is a name, a root directory and an optional public base URL. Users can be assigned to a strategy; uploads from users without one go to the current default.</p></div>
-        <div class="span-4"><h3>Netlify strategy</h3><p>One <code>Netlify Blobs</code> strategy with the <code>uploads</code> prefix, created on the first request. Creating, editing and deleting local strategies is disabled in the console and API.</p></div>
+        <div class="span-4"><h3>Netlify strategy</h3><p>One <code>Netlify Blobs</code> strategy with the <code>uploads</code> prefix, created on the first request. Creating, editing and deleting local, SFTP and WebDAV strategies is disabled in the console and API.</p></div>
         <div class="span-4"><h3>Originals and thumbnails</h3><p>JPEG, PNG, WebP, GIF and AVIF inputs are accepted. Originals are stored byte-for-byte with no EXIF stripping; Sharp writes one WebP thumbnail at the configured width.</p></div>
       </div>
     </div>
@@ -890,9 +890,9 @@ http://localhost:3000</div>
         </div>
         <div class="span-6 start-7">
           <div class="faq">
-            <div class="faq__item"><h3>Which storage backends exist?</h3><p>Local disk and Netlify Blobs only. S3, OSS, COS, Qiniu, Upyun, SFTP and WebDAV are not implemented.</p></div>
+            <div class="faq__item"><h3>Which storage backends exist?</h3><p>Local disk, SFTP, WebDAV and Netlify Blobs. S3, OSS, COS, Qiniu and Upyun are not implemented.</p></div>
             <div class="faq__item"><h3>What does deleting remove?</h3><p>Deleting an image removes its metadata, original and thumbnail. Deleting an album keeps the files and moves images to Uncategorized.</p></div>
-            <div class="faq__item"><h3>Can users register?</h3><p>No. Administrators create accounts under Users, and at least one active administrator is kept.</p></div>
+            <div class="faq__item"><h3>Can users register?</h3><p>Registration is off by default; an administrator can enable the public registration page under System settings. New accounts are regular users, and at least one active administrator is kept.</p></div>
             <div class="faq__item"><h3>How are invalid uploads reported?</h3><p>Limit breaches return <code>413</code> before saving. Invalid files are listed in <code>errors</code>; with no valid file the request returns <code>415</code>.</p></div>
             <div class="faq__item"><h3>How does Netlify login throttling work?</h3><p>It keys on <code>x-nf-client-connection-ip</code>, counts in memory per function instance and resets on cold starts.</p></div>
           </div>

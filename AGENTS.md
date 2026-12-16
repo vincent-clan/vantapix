@@ -16,6 +16,7 @@ app/                        Nuxt frontend (Nuxt 4 srcDir, so `~/` = app/)
   assets/app.css            the only stylesheet; console design system, no CSS framework
   pages/index.vue           login page at "/"
   pages/login.vue           redirects to "/" (legacy path)
+  pages/register.vue        public registration page when enabled in settings
   pages/app/index.vue       console SPA: owns nearly all view state and data fetching (~990 lines)
   pages/credits.vue         sample-photo credits
   pages/license.vue         GPL text page
@@ -38,7 +39,7 @@ app/                        Nuxt frontend (Nuxt 4 srcDir, so `~/` = app/)
   utils/format.ts           formatBytes, formatDate, apiMessage
 server/                     Nitro server; files under api/ and routes/ are auto-routed
   middleware/security.ts    security headers
-  middleware/auth.ts        page redirects for "/", "/login", "/app" only
+  middleware/auth.ts        page redirects for "/", "/login", "/register", "/app" only
   api/**                    REST endpoints; path maps to URL
     auth/                   login, logout, session, password
     images/                 list, upload, patch, delete, bulk-delete, bulk-album
@@ -50,6 +51,8 @@ server/                     Nitro server; files under api/ and routes/ are auto-
     auth.ts                 HMAC session cookie, Bearer tokens, requireAuth/requireAdmin, login throttle
     access.ts               permission checks and record → view mapping
     storage.ts              sharp validation + thumbnail, save/remove files, public URLs, resolveImageFile
+    remote-storage.ts       SFTP (ssh2-sftp-client) and WebDAV file operations and connection checks
+    storage-strategy.ts     storage strategy payload validation and driver-specific fields
     avatar.ts               avatar processing and storage (local disk or Blobs)
     blobs.ts                Netlify Blobs wrapper (db, images, avatars, conditional writes)
     runtime-mode.ts         local vs netlify storage mode detection and Netlify safety checks
@@ -72,11 +75,11 @@ netlify.toml                Netlify build template (bun build, dist, NITRO_PRESE
 
 - Path aliases: `~/` = `app/`, `~~/` = repo root. Shared types are imported as `~~/shared/types`.
 - Endpoint naming follows Nitro: `server/api/<resource>/index.<method>.ts` and `<resource>/[id].<method>.ts`. Return plain objects; throw `createError({ statusCode, statusMessage })`. User-facing messages are Chinese.
-- Every console endpoint calls `requireAuth` or `requireAdmin` from `server/utils/auth.ts`. Public by design: `api/site`, `api/options`, `api/auth/login`, and `/i/:file`. Admin-only resources: settings, users, storage.
+- Every console endpoint calls `requireAuth` or `requireAdmin` from `server/utils/auth.ts`. Public by design: `api/site`, `api/options`, `api/auth/login`, `api/auth/register` (when `settings.registrationEnabled` is true), and `/i/:file`. Admin-only resources: settings, users, storage.
 - Ownership goes through `server/utils/access.ts`: admins see everything, regular users only their own images/albums. Reuse these helpers instead of re-implementing role checks.
 - All metadata goes through `readDatabase` / `mutateDatabase` (`mutateDatabase` serializes writes and rewrites the file atomically; in Netlify mode it uses Blobs ETag conditional writes with retries). Do not read or patch `.data/db.json` directly; the database is normalized on every read.
-- Storage mode is `local` by default and switches to `netlify` automatically when `NETLIFY=true` (override with `VANTAPIX_STORAGE_MODE`). Netlify mode keeps `db.json`, `uploads/*` and `avatars/*` in Netlify Blobs and exposes only the default `Netlify Blobs` strategy; local-directory operations and mutation APIs are disabled there.
+- Storage mode is `local` by default and switches to `netlify` automatically when `NETLIFY=true` (override with `VANTAPIX_STORAGE_MODE`). In local mode strategies can use `local`, `sftp` or `webdav` drivers with per-strategy credentials (`password` stays server-side and is stripped from `StorageStrategyView`). Netlify mode keeps `db.json`, `uploads/*` and `avatars/*` in Netlify Blobs and exposes only the default `Netlify Blobs` strategy; strategy mutation APIs are disabled there.
 - The console UI is a single SPA at `app/pages/app/index.vue`: data fetching, view state and actions live there, and components receive props/emits. Put new global styles in `app/assets/app.css`.
-- UI copy is Chinese while code, comments and identifiers are English. Keep new user-facing strings Chinese.
+- UI copy is Chinese while code, comments and identifiers are English. Keep new user-facing strings Chinese. Public registration is off by default and toggled through `settings.registrationEnabled`; new accounts are regular users.
 - `README.md` (English) and `README.zh-CN.md` (Chinese) are mirrors; update both when changing documented behavior.
 - Environment defaults and runtime config live in `nuxt.config.ts`; `.env.example` lists them. `.data`, `.nuxt`, `.output` are generated and gitignored.

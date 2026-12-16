@@ -84,8 +84,9 @@
       <p>Vantapix 内置英语和简体中文。可在登录页、控制台侧边栏和法律页面上使用 <code>EN</code> / <code>中文</code> 开关切换语言。所选语言保存在 <code>vantapix_locale</code> Cookie 中；未设置时，应用会跟随浏览器的 <code>Accept-Language</code> 请求头。控制台校验提示、通知和 API 错误也使用同一语言。</p>
 
       <h2 id="storage">存储策略</h2>
-      <p>本地模式支持多种目录策略。每种策略都有自己的根目录和可选的用于链接的公共基础 URL。可以为用户分配策略；未分配策略的用户使用当前默认策略。</p>
-      <p>Netlify 模式使用一个默认的 <code>Netlify Blobs</code> 策略，前缀为 <code>uploads</code>。它在首次请求时自动创建，不使用文件系统目录。控制台和 API 中已禁用创建、编辑和删除本地策略。</p>
+      <p>本地模式支持多种策略，驱动可以是 <code>local</code>、<code>sftp</code> 或 <code>webdav</code>。每种策略都有自己的本地或远程目录，以及可选的用于链接的公共基础 URL。SFTP 策略使用主机、端口、用户名和密码；WebDAV 策略使用 http(s) 地址和可选的 Basic 凭据。远端凭据只保存在服务端，API 不会返回。可以为用户分配策略；未分配策略的用户使用当前默认策略。</p>
+      <p>Netlify 模式使用一个默认的 <code>Netlify Blobs</code> 策略，前缀为 <code>uploads</code>。它在首次请求时自动创建，不使用文件系统目录。控制台和 API 中已禁用创建、编辑和删除本地、SFTP 与 WebDAV 策略。</p>
+      <p>公开注册由 <code>registrationEnabled</code> 设置控制，默认关闭。开启后，<code>/register</code> 会创建使用默认存储策略、无配额的普通用户，并按客户端 IP 限流。</p>
 
       <h2>数据和备份</h2>
       <p>目录布局、<code>db.json</code>、写入行为和备份步骤详见 <a class="link" href="data.html">数据和备份</a>。</p>

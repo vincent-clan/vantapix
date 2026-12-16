@@ -1946,6 +1946,20 @@
     min-height: 44px;
 }
 
+.login-form__switch {
+    margin: 0;
+    color: var(--c-muted);
+    font-size: 13px;
+    text-align: center;
+}
+
+.login-form__switch a {
+    margin-left: 4px;
+    color: var(--c-accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
 .login-form__hint {
     padding-top: 6px;
     border-top: 1px solid var(--c-line);

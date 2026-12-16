@@ -9,6 +9,7 @@ export default defineEventHandler(async (): Promise<SiteView> => {
     description: db.settings.description,
     icp: db.settings.icp,
     storageMode: storageMode(),
+    registrationEnabled: db.settings.registrationEnabled,
     developer: { ...DEVELOPER },
     version: APP_VERSION,
   };

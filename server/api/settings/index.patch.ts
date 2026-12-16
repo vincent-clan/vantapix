@@ -36,6 +36,8 @@ export default defineEventHandler(async (event): Promise<SettingsView> => {
       db.settings.description = body.description.slice(0, 500);
     if (typeof body.icp === "string")
       db.settings.icp = body.icp.trim().slice(0, 120);
+    if (typeof body.registrationEnabled === "boolean")
+      db.settings.registrationEnabled = body.registrationEnabled;
     const netlify = isNetlifyMode();
     const maxFileLimit = netlify
       ? NETLIFY_SAFE_UPLOAD_BYTES
