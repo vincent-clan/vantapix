@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import type { StorageMode, StorageStrategyView } from "~~/shared/types";
+import type {
+  StorageDriver,
+  StorageMode,
+  StorageStrategyView,
+} from "~~/shared/types";
 
 const { t } = useI18n();
 const props = defineProps<{
@@ -13,34 +17,84 @@ const emit = defineEmits<{
   setDefault: [strategy: StorageStrategyView];
 }>();
 
+type EditableDriver = "local" | "sftp" | "webdav";
+
 const editing = ref<StorageStrategyView | null>(null);
 const name = ref("");
+const driver = ref<EditableDriver>("local");
 const root = ref("");
 const publicBase = ref("");
+const host = ref("");
+const port = ref("22");
+const username = ref("");
+const password = ref("");
+const url = ref("");
 const formError = ref("");
 
-const strategyLabel = (name: string) =>
-  name === "本地磁盘" || name === "Local disk" ? t("本地磁盘") : name;
+const driverOptions: { value: EditableDriver; label: string }[] = [
+  { value: "local", label: "本地磁盘" },
+  { value: "sftp", label: "SFTP" },
+  { value: "webdav", label: "WebDAV" },
+];
+
+const strategyLabel = (value: string) =>
+  value === "本地磁盘" || value === "Local disk" ? t("本地磁盘") : value;
+
+function driverLabel(value: StorageDriver): string {
+  if (value === "sftp") return "SFTP";
+  if (value === "webdav") return "WebDAV";
+  if (value === "netlify") return "Netlify Blobs";
+  return t("本地磁盘");
+}
 
 const title = computed(() =>
   editing.value
     ? t("编辑「{name}」", { name: strategyLabel(editing.value.name) })
-    : t("新建本地存储策略"),
+    : t("新建存储策略"),
 );
+
+const formNote = computed(() => {
+  if (driver.value === "sftp") {
+    return t(
+      "使用密码登录 SFTP，文件写入远程目录，并通过 /i 代理读取。编辑时密码留空表示不修改。",
+    );
+  }
+  if (driver.value === "webdav") {
+    return t(
+      "使用 Basic 认证连接 WebDAV，文件写入远程目录，并通过 /i 代理读取。编辑时密码留空表示不修改。",
+    );
+  }
+  return t("目录可相对 .data，也可写绝对路径。目录必须对当前进程可写。");
+});
 
 function reset() {
   editing.value = null;
   name.value = "";
+  driver.value = "local";
   root.value = "";
   publicBase.value = "";
+  host.value = "";
+  port.value = "22";
+  username.value = "";
+  password.value = "";
+  url.value = "";
   formError.value = "";
 }
 
 function startEdit(strategy: StorageStrategyView) {
   editing.value = strategy;
   name.value = strategy.name;
+  driver.value =
+    strategy.driver === "sftp" || strategy.driver === "webdav"
+      ? strategy.driver
+      : "local";
   root.value = strategy.root;
   publicBase.value = strategy.publicBase || "";
+  host.value = strategy.host || "";
+  port.value = strategy.port ? String(strategy.port) : "22";
+  username.value = strategy.username || "";
+  password.value = "";
+  url.value = strategy.url || "";
   formError.value = "";
 }
 
@@ -51,7 +105,10 @@ function submit() {
     return;
   }
   if (!root.value.trim()) {
-    formError.value = t("填写一个本地目录。");
+    formError.value =
+      driver.value === "local"
+        ? t("填写一个本地目录。")
+        : t("填写一个远程目录。");
     return;
   }
   const base = publicBase.value.trim();
@@ -61,11 +118,51 @@ function submit() {
     );
     return;
   }
-  const payload = {
+  const payload: Record<string, unknown> = {
     name: name.value.trim(),
     root: root.value.trim(),
     publicBase: base || null,
   };
+  if (!editing.value) payload.driver = driver.value;
+  if (driver.value === "local") {
+    createOrUpdate(payload);
+    return;
+  }
+  if (driver.value === "sftp") {
+    if (!host.value.trim()) {
+      formError.value = t("填写 SFTP 主机地址。");
+      return;
+    }
+    if (!username.value.trim()) {
+      formError.value = t("填写 SFTP 用户名。");
+      return;
+    }
+    if (!editing.value && !password.value) {
+      formError.value = t("填写 SFTP 密码。");
+      return;
+    }
+    const parsedPort = port.value.trim() ? Number(port.value) : 22;
+    if (!Number.isInteger(parsedPort) || parsedPort < 1 || parsedPort > 65535) {
+      formError.value = t("SFTP 端口需在 1 到 65535 之间。");
+      return;
+    }
+    payload.host = host.value.trim();
+    payload.port = parsedPort;
+    payload.username = username.value.trim();
+    payload.password = password.value;
+  } else {
+    if (!/^https?:\/\//i.test(url.value.trim())) {
+      formError.value = t("WebDAV 地址必须以 http(s):// 开头。");
+      return;
+    }
+    payload.url = url.value.trim();
+    payload.username = username.value.trim();
+    payload.password = password.value;
+  }
+  createOrUpdate(payload);
+}
+
+function createOrUpdate(payload: Record<string, unknown>) {
   if (editing.value) emit("update", editing.value.id, payload);
   else emit("create", payload);
 }
@@ -87,7 +184,7 @@ defineExpose({ reset });
         <p v-else>
           {{
             t(
-              "每个策略是一个本地目录。用户可以被分配到单独的策略，默认策略接收未指定的上传。",
+              "支持本地目录、SFTP 与 WebDAV 存储策略。用户可以被分配到单独的策略，默认策略接收未指定的上传。",
             )
           }}
         </p>
@@ -126,12 +223,16 @@ defineExpose({ reset });
           />
         </label>
         <label class="c-field">
-          <span class="c-label">{{ t("本地目录") }}</span>
-          <input
-            v-model="root"
-            class="c-input"
-            :placeholder="t('例如 uploads 或绝对路径')"
-          />
+          <span class="c-label">{{ t("存储驱动") }}</span>
+          <select v-model="driver" class="c-select" :disabled="Boolean(editing)">
+            <option
+              v-for="option in driverOptions"
+              :key="option.value"
+              :value="option.value"
+            >
+              {{ t(option.label) }}
+            </option>
+          </select>
         </label>
         <label class="c-field">
           <span class="c-label">{{ t("公开地址（可选）") }}</span>
@@ -141,13 +242,108 @@ defineExpose({ reset });
             placeholder="https://cdn.example.com"
           />
         </label>
+        <template v-if="driver === 'local'">
+          <label class="c-field">
+            <span class="c-label">{{ t("本地目录") }}</span>
+            <input
+              v-model="root"
+              class="c-input"
+              :placeholder="t('例如 uploads 或绝对路径')"
+            />
+          </label>
+        </template>
+        <template v-else-if="driver === 'sftp'">
+          <label class="c-field">
+            <span class="c-label">{{ t("SFTP 主机") }}</span>
+            <input
+              v-model="host"
+              class="c-input"
+              placeholder="sftp.example.com"
+            />
+          </label>
+          <label class="c-field">
+            <span class="c-label">{{ t("端口") }}</span>
+            <input
+              v-model="port"
+              class="c-input"
+              type="number"
+              min="1"
+              max="65535"
+              step="1"
+            />
+          </label>
+          <label class="c-field">
+            <span class="c-label">{{ t("用户名") }}</span>
+            <input
+              v-model="username"
+              class="c-input"
+              autocomplete="off"
+              placeholder="images"
+            />
+          </label>
+          <label class="c-field">
+            <span class="c-label">{{ t("密码") }}</span>
+            <input
+              v-model="password"
+              class="c-input"
+              type="password"
+              autocomplete="new-password"
+              :placeholder="
+                editing?.hasPassword ? t('留空保持原密码') : t('输入密码')
+              "
+            />
+          </label>
+          <label class="c-field">
+            <span class="c-label">{{ t("远程目录") }}</span>
+            <input
+              v-model="root"
+              class="c-input"
+              placeholder="/images/uploads"
+            />
+          </label>
+        </template>
+        <template v-else>
+          <label class="c-field form-grid__full">
+            <span class="c-label">{{ t("WebDAV 地址") }}</span>
+            <input
+              v-model="url"
+              class="c-input"
+              placeholder="https://dav.example.com/remote.php/dav/files/user"
+            />
+          </label>
+          <label class="c-field">
+            <span class="c-label">{{ t("用户名（可选）") }}</span>
+            <input
+              v-model="username"
+              class="c-input"
+              autocomplete="off"
+              :placeholder="t('匿名访问可留空')"
+            />
+          </label>
+          <label class="c-field">
+            <span class="c-label">{{ t("密码") }}</span>
+            <input
+              v-model="password"
+              class="c-input"
+              type="password"
+              autocomplete="new-password"
+              :placeholder="
+                editing?.hasPassword ? t('留空保持原密码') : t('输入密码')
+              "
+            />
+          </label>
+          <label class="c-field">
+            <span class="c-label">{{ t("远程目录") }}</span>
+            <input
+              v-model="root"
+              class="c-input"
+              placeholder="uploads"
+            />
+          </label>
+        </template>
       </div>
       <div class="admin-form__foot">
-        <p class="form-note">
-          {{
-            t("目录可相对 .data，也可写绝对路径。目录必须对当前进程可写。")
-          }}
-        </p>
+        <p class="form-note">{{ formNote }}</p>
         <button class="c-btn c-btn--primary" type="submit">
           {{ editing ? t("保存策略") : t("创建策略") }}
         </button>
@@ -165,7 +361,7 @@ defineExpose({ reset });
           <div>
             <h3>{{ strategyLabel(strategy.name) }}</h3>
             <span class="status-pill is-on">{{
-              storageMode === "netlify" ? "Netlify Blobs" : t("本地磁盘")
+              driverLabel(strategy.driver)
             }}</span>
             <span
               v-if="strategy.isDefault"
@@ -181,9 +377,27 @@ defineExpose({ reset });
           }}</span>
         </div>
         <dl class="storage-card__facts">
+          <div v-if="strategy.driver === 'sftp'">
+            <dt>{{ t("主机") }}</dt>
+            <dd>
+              <code>{{ strategy.host }}:{{ strategy.port || 22 }}</code>
+            </dd>
+          </div>
+          <div v-if="strategy.driver === 'webdav'">
+            <dt>{{ t("地址") }}</dt>
+            <dd>
+              <code>{{ strategy.url }}</code>
+            </dd>
+          </div>
           <div>
             <dt>
-              {{ storageMode === "netlify" ? t("前缀") : t("目录") }}
+              {{
+                strategy.driver === "netlify"
+                  ? t("前缀")
+                  : strategy.driver === "local"
+                    ? t("目录")
+                    : t("远程目录")
+              }}
             </dt>
             <dd>
               <code>{{ strategy.root }}</code>
@@ -196,9 +410,7 @@ defineExpose({ reset });
           <div>
             <dt>{{ t("驱动") }}</dt>
             <dd>
-              {{
-                storageMode === "netlify" ? "netlify" : "local"
-              }}
+              {{ strategy.driver }}
             </dd>
           </div>
         </dl>

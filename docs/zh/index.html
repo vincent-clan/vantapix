@@ -543,7 +543,7 @@
       </div>
       <div class="grid fmt-facts">
         <div class="span-4"><h3>首次启动</h3><p>当 <code>db.json</code> 没有用户时，服务器会初始化管理员 <code>VANTAPIX_ADMIN_USERNAME</code>，密码为 <code>VANTAPIX_ADMIN_PASSWORD</code> 的 scrypt 哈希，角色为 admin，无限配额，并使用默认策略。</p></div>
-        <div class="span-4"><h3>两种存储模式</h3><p>本地模式写入 <code>.data</code>，默认的 <code>本地磁盘</code> 策略位于 <code>.data/uploads</code>。Netlify 模式使用站点的 Blobs 存储，无需可写磁盘。</p></div>
+        <div class="span-4"><h3>本地与远端存储</h3><p>本地模式写入 <code>.data</code>，默认的 <code>本地磁盘</code> 策略位于 <code>.data/uploads</code>，并支持 SFTP 与 WebDAV 策略。Netlify 模式使用站点的 Blobs 存储，无需可写磁盘。</p></div>
         <div class="span-4"><h3>登录与会话</h3><p>根 URL 是登录页面。控制台受经过 HMAC 签名的会话 Cookie 保护；登录后请在账户页面更改初始密码。</p></div>
       </div>
     </div>
@@ -775,7 +775,7 @@
       </div>
       <div class="grid fmt-facts">
         <div class="span-4"><h3>本地策略</h3><p>每个策略由一个名称、一个根目录和一个可选的公共基础 URL 组成。用户可以被分配到一个策略；未分配策略的用户上传的内容会进入当前默认策略。</p></div>
-        <div class="span-4"><h3>Netlify 策略</h3><p>一个 <code>Netlify Blobs</code> 策略带有 <code>uploads</code> 前缀，在首次请求时创建。控制台和 API 中已禁用创建、编辑和删除本地策略。</p></div>
+        <div class="span-4"><h3>Netlify 策略</h3><p>一个 <code>Netlify Blobs</code> 策略带有 <code>uploads</code> 前缀，在首次请求时创建。控制台和 API 中已禁用创建、编辑和删除本地、SFTP 与 WebDAV 策略。</p></div>
         <div class="span-4"><h3>原图和缩略图</h3><p>接受 JPEG、PNG、WebP、GIF 和 AVIF 输入。原始文件按字节原样存储，不会剥离 EXIF；Sharp 会按配置的宽度写入一张 WebP 缩略图。</p></div>
       </div>
     </div>
@@ -890,9 +890,9 @@ http://localhost:3000</div>
         </div>
         <div class="span-6 start-7">
           <div class="faq">
-            <div class="faq__item"><h3>有哪些存储后端？</h3><p>仅支持本地磁盘和 Netlify Blobs。未实现 S3、OSS、COS、Qiniu、Upyun、SFTP 和 WebDAV。</p></div>
+            <div class="faq__item"><h3>有哪些存储后端？</h3><p>支持本地磁盘、SFTP、WebDAV 和 Netlify Blobs。未实现 S3、OSS、COS、Qiniu 和 Upyun。</p></div>
             <div class="faq__item"><h3>删除会移除什么？</h3><p>删除图片会移除其元数据、原始文件和缩略图。删除相册会保留文件，并将图片移至未分类。</p></div>
-            <div class="faq__item"><h3>用户可以注册吗？</h3><p>不可以。管理员在“用户”下创建账户，并且至少保留一名活跃管理员。</p></div>
+            <div class="faq__item"><h3>用户可以注册吗？</h3><p>公开注册默认关闭；管理员可以在“系统设置”中开启注册页。新账号为普通用户，并且至少保留一名活跃管理员。</p></div>
             <div class="faq__item"><h3>无效上传如何报告？</h3><p>超出限制时会在保存前返回 <code>413</code>。无效文件列在 <code>errors</code> 中；没有有效文件时，请求返回 <code>415</code>。</p></div>
             <div class="faq__item"><h3>Netlify 登录限流如何工作？</h3><p>它按 <code>x-nf-client-connection-ip</code> 计数，计数保存在每个函数实例的内存中，并在冷启动时重置。</p></div>
           </div>

@@ -144,7 +144,7 @@ const topbarSub = computed(() => {
     if (activeView.value === "storage")
         return siteInfo.value?.storageMode === "netlify"
             ? t("Netlify Blobs · 默认存储")
-            : t("{count} 个本地策略", { count: strategies.value.length });
+            : t("{count} 个策略", { count: strategies.value.length });
     if (activeView.value === "settings")
         return t("站点信息、上传限制与默认存储");
     if (activeView.value === "tokens")

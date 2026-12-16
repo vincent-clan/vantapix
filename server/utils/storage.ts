@@ -19,6 +19,13 @@ import {
   writeBlobFile,
 } from "./blobs";
 import { readDatabase, strategyRootPath } from "./db";
+import {
+  isRemoteStrategy,
+  readRemoteFile,
+  removeRemoteFiles,
+  statRemoteFile,
+  writeRemoteFiles,
+} from "./remote-storage";
 import { isNetlifyMode } from "./runtime-mode";
 
 const ALLOWED: Record<string, true> = {
@@ -181,7 +188,7 @@ export async function saveImage(
     });
   }
 
-  if (isNetlifyMode()) {
+  if (options.strategy.driver === "netlify" || isNetlifyMode()) {
     const originalKey = blobImageKey(options.strategy.root, filename);
     const thumbKey = blobImageKey(options.strategy.root, thumb);
     try {
@@ -200,6 +207,29 @@ export async function saveImage(
           options.locale ?? "en",
           "{file}: 写入 Netlify Blobs 失败。",
           { file: file.filename },
+        ),
+        cause: error,
+      });
+    }
+  } else if (isRemoteStrategy(options.strategy)) {
+    try {
+      await writeRemoteFiles(options.strategy, [
+        { name: filename, data: file.data },
+        { name: thumb, data: thumbBuffer },
+      ]);
+    } catch (error) {
+      await removeRemoteFiles(options.strategy, [filename, thumb]).catch(
+        () => undefined,
+      );
+      throw createError({
+        statusCode: 500,
+        statusMessage: translate(
+          options.locale ?? "en",
+          "{file}: 写入 {driver} 存储失败。",
+          {
+            file: file.filename,
+            driver: options.strategy.driver.toUpperCase(),
+          },
         ),
         cause: error,
       });
@@ -252,11 +282,15 @@ export async function removeImageFiles(
   strategy: StorageStrategyRecord | undefined,
 ): Promise<void> {
   if (!strategy) return;
-  if (isNetlifyMode()) {
+  if (strategy.driver === "netlify" || isNetlifyMode()) {
     await Promise.all([
       deleteBlobFile(blobImageKey(strategy.root, record.filename)),
       deleteBlobFile(blobImageKey(strategy.root, record.thumb)),
     ]);
+    return;
+  }
+  if (isRemoteStrategy(strategy)) {
+    await removeRemoteFiles(strategy, [record.filename, record.thumb]);
     return;
   }
   const root = strategyRootPath(strategy);
@@ -308,7 +342,7 @@ export async function resolveImageFile(
       statusMessage: eventT(event, "图片不存在。"),
     });
 
-  if (isNetlifyMode()) {
+  if (strategy.driver === "netlify" || isNetlifyMode()) {
     const key = blobImageKey(strategy.root, name);
     if (!withBody) {
       const size = await readBlobSize(key);
@@ -325,6 +359,43 @@ export async function resolveImageFile(
       statusCode: 404,
       statusMessage: eventT(event, "图片不存在。"),
     });
+    return { name, size: data.byteLength, data };
+  }
+
+  if (isRemoteStrategy(strategy)) {
+    if (!withBody) {
+      let size: number | null;
+      try {
+        size = await statRemoteFile(strategy, name);
+      } catch (error) {
+        throw createError({
+          statusCode: 502,
+          statusMessage: eventT(event, "读取远端存储失败。"),
+          cause: error,
+        });
+      }
+      if (size === null)
+        throw createError({
+          statusCode: 404,
+          statusMessage: eventT(event, "图片不存在。"),
+        });
+      return { name, size };
+    }
+    let data: Buffer | null;
+    try {
+      data = await readRemoteFile(strategy, name);
+    } catch (error) {
+      throw createError({
+        statusCode: 502,
+        statusMessage: eventT(event, "读取远端存储失败。"),
+        cause: error,
+      });
+    }
+    if (!data)
+      throw createError({
+        statusCode: 404,
+        statusMessage: eventT(event, "图片不存在。"),
+      });
     return { name, size: data.byteLength, data };
   }
 

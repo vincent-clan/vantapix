@@ -9,7 +9,7 @@ export type ConsoleView =
   | "tokens"
   | "account"
   | "about";
-export type StorageDriver = "local" | "netlify";
+export type StorageDriver = "local" | "netlify" | "sftp" | "webdav";
 export type StorageMode = "local" | "netlify";
 
 export interface UserRecord {
@@ -33,6 +33,11 @@ export interface StorageStrategyRecord {
   root: string;
   publicBase: string | null;
   createdAt: string;
+  host: string | null;
+  port: number | null;
+  username: string | null;
+  password: string | null;
+  url: string | null;
 }
 
 export interface SettingsRecord {
@@ -40,6 +45,7 @@ export interface SettingsRecord {
   siteUrl: string;
   description: string;
   icp: string;
+  registrationEnabled: boolean;
   maxFileBytes: number;
   maxBatchBytes: number;
   maxFilesPerUpload: number;
@@ -143,7 +149,9 @@ export interface SessionView {
   usingDefaultPassword: boolean;
 }
 
-export interface StorageStrategyView extends StorageStrategyRecord {
+export interface StorageStrategyView
+  extends Omit<StorageStrategyRecord, "password"> {
+  hasPassword: boolean;
   isDefault: boolean;
   imageCount: number;
   bytes: number;
@@ -166,6 +174,7 @@ export interface SiteView {
   description: string;
   icp: string;
   storageMode: StorageMode;
+  registrationEnabled: boolean;
   developer: {
     name: string;
     url: string;

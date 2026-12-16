@@ -68,7 +68,7 @@
       <h2>Netlify 模式的工作方式</h2>
       <ul>
         <li><code>NETLIFY=true</code> 会自动选择 <code>VANTAPIX_STORAGE_MODE=netlify</code>。所有内容都位于站点的 Blobs 存储中：<code>db.json</code>、<code>uploads/</code> 下的原图和缩略图，以及 <code>avatars/</code> 下的头像。</li>
-        <li>Netlify 模式使用唯一的默认 <code>Netlify Blobs</code> 存储策略。控制台和 API 中已禁用创建、编辑和删除本地策略。</li>
+        <li>Netlify 模式使用唯一的默认 <code>Netlify Blobs</code> 存储策略。控制台和 API 中已禁用创建、编辑和删除本地、SFTP 与 WebDAV 策略。</li>
         <li>Netlify Functions 将同步请求体限制为 6 MB。Netlify 模式默认每个文件和每个请求的上传上限为 5 MB，每次上传最多 10 个文件，设置 API 会拒绝更大的值。</li>
         <li>元数据写入使用 Blobs 条件写入（ETag 比较并交换）并配合重试，因此并发的函数实例不会悄无声息地相互覆盖。</li>
         <li>生产环境和部署预览共享同一个站点范围的 Blobs 存储。如需隔离数据，请将 <code>VANTAPIX_BLOBS_STORE</code> 设为其他存储名称。</li>
@@ -82,7 +82,7 @@
         <li>单文件和单次上传的上限均为 5 MiB，每次最多 10 个文件。函数响应也受同一请求体上限约束，因此原图有大小限制。</li>
         <li>元数据是一个 JSON 对象。它适合个人或小团队实例；持续的写入争用会在重试后返回 503。</li>
         <li>除已配置的缩略图外，不进行其他图像转换；此版本也不会剥离 EXIF。</li>
-        <li>没有公开注册页面；账号由管理员创建。</li>
+        <li>公开注册默认关闭，可在“系统设置”中开启；新账号为普通用户。</li>
       </ul>
 
       <div class="doc-next">

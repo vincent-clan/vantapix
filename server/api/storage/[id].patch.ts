@@ -1,25 +1,10 @@
 import { mkdir } from "node:fs/promises";
-import type { H3Event } from "h3";
 import type { StorageStrategyView } from "../../../shared/types";
+import { strategyView } from "../../utils/access";
 import { strategyRootPath } from "../../utils/db";
+import { verifyRemoteStrategy } from "../../utils/remote-storage";
 import { isNetlifyMode } from "../../utils/runtime-mode";
-
-function normalizePublicBase(
-  event: H3Event,
-  value: unknown,
-): string | null | undefined {
-  if (value === undefined) return undefined;
-  const base =
-    typeof value === "string" ? value.trim().replace(/\/+$/, "") : "";
-  if (!base) return null;
-  if (!/^https?:\/\//i.test(base) && !base.startsWith("/")) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: eventT(event, "公开地址必须以 http(s):// 或 / 开头。"),
-    });
-  }
-  return base;
-}
+import { buildStrategyDraft } from "../../utils/storage-strategy";
 
 export default defineEventHandler(
   async (event): Promise<StorageStrategyView> => {
@@ -39,79 +24,97 @@ export default defineEventHandler(
     const body = await readBody<Record<string, unknown>>(event).catch(
       () => null,
     );
-    const name =
-      typeof body?.name === "string"
-        ? body.name.trim().slice(0, 48)
-        : undefined;
-    const root =
-      typeof body?.root === "string"
-        ? body.root.trim().slice(0, 500)
-        : undefined;
-    const publicBase = normalizePublicBase(event, body?.publicBase);
-    if (name !== undefined && !name)
-      throw createError({
-        statusCode: 400,
-        statusMessage: eventT(event, "策略需要一个名字。"),
-      });
-    if (root !== undefined && !root)
-      throw createError({
-        statusCode: 400,
-        statusMessage: eventT(event, "策略需要一个本地目录。"),
-      });
-
     const db = await readDatabase();
     const strategy = db.strategies.find((item) => item.id === id);
     if (!strategy)
-      throw createError({ statusCode: 404, statusMessage: eventT(event, "存储策略不存在。") });
-    if (
-      root !== undefined &&
-      root !== strategy.root &&
-      db.images.some((image) => image.storageId === id)
-    ) {
+      throw createError({
+        statusCode: 404,
+        statusMessage: eventT(event, "存储策略不存在。"),
+      });
+    const draft = buildStrategyDraft(event, body, strategy);
+
+    const hasImages = db.images.some((image) => image.storageId === id);
+    const locationChanged =
+      strategy.driver === "local"
+        ? draft.root !== strategy.root
+        : strategy.driver === "sftp"
+          ? draft.root !== strategy.root ||
+            draft.host !== strategy.host ||
+            draft.port !== strategy.port
+          : draft.root !== strategy.root || draft.url !== strategy.url;
+    if (hasImages && locationChanged) {
       throw createError({
         statusCode: 409,
-        statusMessage: eventT(event, "这个策略里已有图片，不能直接改目录。先迁走图片。"),
+        statusMessage: eventT(
+          event,
+          "这个策略里已有图片，不能直接改存储位置。先迁走图片。",
+        ),
       });
     }
-    if (
-      name !== undefined &&
-      db.strategies.some(
-        (item) =>
-          item.id !== id && item.name.toLowerCase() === name.toLowerCase(),
-      )
-    ) {
-      throw createError({
-        statusCode: 409,
-        statusMessage: eventT(event, "同名存储策略已经存在。"),
-      });
-    }
-    if (root !== undefined) {
-      try {
-        await mkdir(strategyRootPath({ root }), { recursive: true });
-      } catch {
-        throw createError({
-          statusCode: 400,
-          statusMessage: eventT(event, "无法创建这个存储目录，检查路径权限。"),
-        });
+
+    const connectionChanged =
+      draft.root !== strategy.root ||
+      draft.host !== strategy.host ||
+      draft.port !== strategy.port ||
+      draft.username !== strategy.username ||
+      draft.password !== strategy.password ||
+      draft.url !== strategy.url;
+    if (connectionChanged) {
+      const candidate = { ...strategy, ...draft };
+      if (candidate.driver === "local") {
+        try {
+          await mkdir(strategyRootPath(candidate), { recursive: true });
+        } catch {
+          throw createError({
+            statusCode: 400,
+            statusMessage: eventT(event, "无法创建这个存储目录，检查路径权限。"),
+          });
+        }
+      } else {
+        try {
+          await verifyRemoteStrategy(candidate);
+        } catch (error) {
+          throw createError({
+            statusCode: 400,
+            statusMessage:
+              candidate.driver === "sftp"
+                ? eventT(event, "无法连接 SFTP 存储，请检查主机、凭据和远程目录。")
+                : eventT(event, "无法连接 WebDAV 存储，请检查地址、凭据和远程目录。"),
+            cause: error,
+          });
+        }
       }
     }
 
     const updated = await mutateDatabase((database) => {
       const found = database.strategies.find((item) => item.id === id);
-      if (!found) return null;
-      if (name !== undefined) found.name = name;
-      if (root !== undefined) found.root = root;
-      if (publicBase !== undefined) found.publicBase = publicBase;
-      return found;
+      if (!found)
+        throw createError({
+          statusCode: 404,
+          statusMessage: eventT(event, "存储策略不存在。"),
+        });
+      if (
+        database.strategies.some(
+          (item) =>
+            item.id !== id &&
+            item.name.toLowerCase() === draft.name.toLowerCase(),
+        )
+      ) {
+        throw createError({
+          statusCode: 409,
+          statusMessage: eventT(event, "同名存储策略已经存在。"),
+        });
+      }
+      found.name = draft.name;
+      found.root = draft.root;
+      found.publicBase = draft.publicBase;
+      found.host = draft.host;
+      found.port = draft.port;
+      found.username = draft.username;
+      found.password = draft.password;
+      found.url = draft.url;
+      return strategyView(database, found);
     });
-    if (!updated)
-      throw createError({ statusCode: 404, statusMessage: eventT(event, "存储策略不存在。") });
-    const images = db.images.filter((image) => image.storageId === id);
-    return {
-      ...updated,
-      isDefault: db.settings.storageId === id,
-      imageCount: images.length,
-      bytes: images.reduce((sum, image) => sum + image.size, 0),
-    };
+    return updated;
   },
 );

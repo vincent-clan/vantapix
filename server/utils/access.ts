@@ -1,4 +1,10 @@
-import type { Database, ImageRecord, UserRecord } from "../../shared/types";
+import type {
+  Database,
+  ImageRecord,
+  StorageStrategyRecord,
+  StorageStrategyView,
+  UserRecord,
+} from "../../shared/types";
 import { avatarUrl } from "./avatar";
 
 export function canManage(user: UserRecord, ownerId: string): boolean {
@@ -13,6 +19,23 @@ export function visibleImages(db: Database, user: UserRecord): ImageRecord[] {
 
 export function usedBytes(images: ImageRecord[]): number {
   return images.reduce((sum, image) => sum + image.size, 0);
+}
+
+export function strategyView(
+  database: Database,
+  strategy: StorageStrategyRecord,
+): StorageStrategyView {
+  const { password, ...record } = strategy;
+  const images = database.images.filter(
+    (image) => image.storageId === strategy.id,
+  );
+  return {
+    ...record,
+    hasPassword: Boolean(password),
+    isDefault: database.settings.storageId === strategy.id,
+    imageCount: images.length,
+    bytes: images.reduce((sum, image) => sum + image.size, 0),
+  };
 }
 
 export function formatSettings(database: Database) {

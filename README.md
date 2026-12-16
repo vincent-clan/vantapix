@@ -24,7 +24,8 @@ Documentation: [`docs/index.html`](./docs/index.html) (English) · [`docs/zh/ind
 - Albums, name search, bulk copy, bulk move, bulk delete.
 - Direct URL, Markdown, HTML and BBCode copies, plus a thumbnail URL.
 - Bearer API tokens per user; tokens are shown once and stored as SHA-256 hashes.
-- Two storage modes: local disk (multiple directory strategies with optional public base URLs) and Netlify Blobs (one default site-scoped store).
+- Storage strategies: local disk directories, SFTP and WebDAV remotes (password/Basic auth with optional public base URLs), plus Netlify Blobs (one default site-scoped store).
+- Optional public registration page at `/register`. It is disabled by default and toggled under System settings; self-registered accounts are regular users.
 - Local JSON metadata; no database service. On Netlify the same `db.json` lives in Netlify Blobs with conditional writes.
 - Developer information in the login page, console sidebar and About panel.
 - English and Simplified Chinese interface: switch with the language control on the login page, console sidebar and legal pages. The selected locale is stored in `vantapix_locale`; without it the app follows `Accept-Language`. Console messages and API errors use the same locale.
@@ -90,7 +91,7 @@ If `db.json` has no users, the server creates one administrator:
 
 The initial password is hashed with scrypt. Changing `.env` later does not rewrite an existing account password; use the Account page after login, or an administrator can reset the password from the Users page.
 
-The default local strategy is `Local disk`, with its root at `.data/uploads`. It can be edited, or extra local directories can be added under Storage strategies. A user without a strategy uses the current default strategy.
+The default local strategy is `Local disk`, with its root at `.data/uploads`. It can be edited, or extra strategies can be added under Storage strategies: local directories, SFTP (host, port, username, password, remote directory) or WebDAV (URL, optional username/password, remote directory). Remote credentials are stored in `db.json` and are never returned by the API. A user without a strategy uses the current default strategy.
 
 In Netlify mode the default strategy is `Netlify Blobs` with the `uploads` prefix. It is created automatically on the first request; no filesystem directory is used.
 
@@ -140,6 +141,7 @@ The response contains `url`, `thumbUrl`, `width`, `height`, `size`, `mime`, `alb
 | Method         | Path                      | Purpose                                                |
 | -------------- | ------------------------- | ------------------------------------------------------ |
 | `POST`         | `/api/auth/login`         | Body `{ username, password }`; sets the session cookie |
+| `POST`         | `/api/auth/register`      | Public when registration is enabled; body `{ username, password, displayName? }` |
 | `POST`         | `/api/auth/logout`        | Clear the session                                      |
 | `GET`          | `/api/auth/session`       | Current user and site name                             |
 | `POST`         | `/api/auth/password`      | Body `{ current, next }`                               |
@@ -174,14 +176,15 @@ The response contains `url`, `thumbUrl`, `width`, `height`, `size`, `mime`, `alb
 - Direct image URLs are public by design. Do not upload private material to a public instance.
 - The default password is a local convenience, not a production credential.
 - An administrator can disable users or reset passwords. At least one active administrator is always kept.
+- Public registration is off by default. When enabled, `/register` creates regular user accounts, is throttled per client IP, and can be turned off again under System settings.
 
 ## Limitations
 
-- Local disk and Netlify Blobs modes only; S3, OSS, COS, Qiniu, Upyun, SFTP and WebDAV are not implemented.
-- On Netlify only the default Netlify Blobs strategy is available; local directory strategies and their management UI are disabled.
+- Local disk, SFTP, WebDAV and Netlify Blobs storage are implemented; S3, OSS, COS, Qiniu and Upyun are not.
+- On Netlify only the default Netlify Blobs strategy is available; local, SFTP and WebDAV strategies and their management UI are disabled.
 - Netlify Functions reject request bodies over 6 MB, so Netlify mode caps uploads at 5 MB per file/batch. Responses are also bounded by the function payload limit, which is why originals are capped.
 - Metadata is a single JSON object, written atomically on disk and with ETag conditional writes on Netlify Blobs. It is fine for a personal or small-team instance; it is not a general-purpose database, and sustained write contention on Netlify returns a 503 after retries.
-- No public registration page; administrators create accounts.
+- Registration is opt-in and only creates regular users with the default storage strategy and no quota; administrators manage roles, quotas and accounts.
 - No image transformations beyond the configured thumbnail.
 - No EXIF stripping in this version. The original bytes are stored unchanged.
 

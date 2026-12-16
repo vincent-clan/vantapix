@@ -84,8 +84,9 @@
       <p>Vantapix ships with English and Simplified Chinese. Use the <code>EN</code> / <code>中文</code> switch on the login page, the console sidebar and the legal pages. The choice is stored in the <code>vantapix_locale</code> cookie; without a cookie, the app follows the browser's <code>Accept-Language</code> header. Console validation, notifications and API errors follow the same locale.</p>
 
       <h2 id="storage">Storage strategies</h2>
-      <p>Local mode supports multiple directory strategies. Each has its own root directory and an optional public base URL for links. A user can be assigned a strategy; a user without one uses the current default.</p>
-      <p>Netlify mode uses one default <code>Netlify Blobs</code> strategy with the <code>uploads</code> prefix. It is created automatically on the first request and uses no filesystem directory. Creating, editing and deleting local strategies is disabled in the console and API.</p>
+      <p>Local mode supports multiple strategies with a <code>local</code>, <code>sftp</code> or <code>webdav</code> driver. Each has its own root directory or remote directory and an optional public base URL for links. SFTP strategies use host, port, username and password; WebDAV strategies use an http(s) URL plus optional Basic credentials. Remote credentials stay on the server and are never returned by the API. A user can be assigned a strategy; a user without one uses the current default.</p>
+      <p>Netlify mode uses one default <code>Netlify Blobs</code> strategy with the <code>uploads</code> prefix. It is created automatically on the first request and uses no filesystem directory. Creating, editing and deleting local, SFTP and WebDAV strategies is disabled in the console and API.</p>
+      <p>Public registration is controlled by the <code>registrationEnabled</code> setting and is off by default. When enabled, <code>/register</code> creates regular users with the default storage strategy and no quota; it is throttled per client IP.</p>
 
       <h2>Data and backup</h2>
       <p>The directory layout, the keys inside <code>db.json</code>, write behaviour and backup steps are covered on <a class="link" href="data.html">Data and backup</a>.</p>
