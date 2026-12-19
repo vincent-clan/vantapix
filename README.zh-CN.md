@@ -8,7 +8,7 @@
 
 [![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/vincent-clan/vantapix)
 
-文档：[`docs/zh/index.html`](./docs/zh/index.html)（简体中文）· [`docs/index.html`](./docs/index.html)（英文）。
+[文档](https://vantapix.netlify.app)
 
 ## 已完成的功能
 

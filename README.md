@@ -8,7 +8,7 @@ Developer: [Vincent-the-gamer](https://github.com/Vincent-the-gamer)
 
 [![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/vincent-clan/vantapix)
 
-Documentation: [`docs/index.html`](./docs/index.html) (English) · [`docs/zh/index.html`](./docs/zh/index.html) (Chinese).
+[Documentation](https://vantapix.netlify.app)
 
 ## What works
 
