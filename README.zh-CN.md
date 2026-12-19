@@ -2,9 +2,6 @@
 
 简体中文 | [English](./README.md)
 
-> [!WARNING]
-> 仍在开发中。
-
 一个基于 Nuxt 4 的自托管图床。根路径即登录页；所有图片、相册、用户、存储策略和设置都在会话之后。
 
 开发者：[Vincent-the-gamer](https://github.com/Vincent-the-gamer)

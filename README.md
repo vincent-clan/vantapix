@@ -2,9 +2,6 @@
 
 English | [简体中文](./README.zh-CN.md)
 
-> [!WARNING]
-> In development.
-
 A self-hosted image host built on Nuxt 4. The root URL is the login page; every image, album, user, storage strategy and setting lives behind the session.
 
 Developer: [Vincent-the-gamer](https://github.com/Vincent-the-gamer)
